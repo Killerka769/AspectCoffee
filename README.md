@@ -19,6 +19,13 @@
 7. [Новый сервер под ISPmanager](docs/07_DEPLOY_TO_NEW_SERVER_ISP.md)
 8. [Восстановление TLS](docs/08_TLS_RECOVERY.md)
 9. [Приёмка](docs/09_HANDOVER_ACCEPTANCE.md)
+10. [Доступ по IP](docs/10_IP_ACCESS_CONTROL.md)
+
+Фронтенд — Django-шаблоны, Alpine.js и слои CSS, не React. Папок `components/`, `hooks/`, `types/` и схем Zod в проекте нет. Подробности:
+
+11. [Карта шаблонов, стилей и вёрстки](docs/11_FRONTEND_MAP.md)
+12. [Формы, состояние, сессия](docs/12_FORMS_AND_STATE.md)
+13. [Корзина, каталог, PWA и правки](docs/13_COMMERCE_SEARCH_PWA.md)
 
 ## Запуск с нуля на своём компьютере
 
