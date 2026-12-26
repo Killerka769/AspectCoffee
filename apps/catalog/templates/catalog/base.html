@@ -141,8 +141,8 @@
 <link href="{% static 'css/theme_update.css' %}?v=20260729-1" rel="stylesheet"/>
 <link href="{% static 'css/mobile_app.css' %}?v=20260729-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-brand.css' %}?v=20261104-2" rel="stylesheet"/>
-<link href="{% static 'css/aspect-redesign.css' %}?v=20261121-1" rel="stylesheet"/>
-<link href="{% static 'css/aspect-stage3.css' %}?v=20261104-4" rel="stylesheet"/>
+<link href="{% static 'css/aspect-redesign.css' %}?v=20261226-2" rel="stylesheet"/>
+<link href="{% static 'css/aspect-stage3.css' %}?v=20261226-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-motion.css' %}?v=20261104-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-forms-pages.css' %}?v=20261119-7" rel="stylesheet"/>
 
@@ -393,7 +393,7 @@
 </script>
 
 {% block extra_css %}{% endblock %}
-<link href="{% static 'css/aspect-cinematic.css' %}?v=20261109-7" rel="stylesheet"/>
+<link href="{% static 'css/aspect-cinematic.css' %}?v=20261226-1" rel="stylesheet"/>
 <style>
   /* --- СНАЙПЕРСКИЙ ФИКС ШАПКИ НАПРЯМУЮ В HTML --- */
   
@@ -471,10 +471,6 @@ html body .aspect-header__icons .header-cart__btn:hover * {
   {% if request.user.is_authenticated %}data-authenticated="1"{% endif %}>
 
 <div class="aspect-noise" aria-hidden="true"></div>
-<div class="aspect-cursor" aria-hidden="true">
-  <span class="aspect-cursor__dot"></span>
-  <span class="aspect-cursor__ring"><span class="aspect-cursor__label"></span></span>
-</div>
 
 <div id="top-progress" class="top-progress"><div class="top-progress__bar"></div></div>
 
@@ -838,7 +834,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 {% endif %}
 
 <script src="{% static 'js/aspect-motion.js' %}?v=20261104-1" defer></script>
-<script src="{% static 'js/aspect-cinematic.js' %}?v=20261109-5" defer></script>
+<script src="{% static 'js/aspect-cinematic.js' %}?v=20261226-1" defer></script>
 {% block extra_js %}{% endblock %}
 {% include "pages/_popup.html" %}
 </body>

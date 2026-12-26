@@ -1005,6 +1005,68 @@ def topup_balance(request):
     return redirect("users:balance")
 
 @login_required
+def payment_methods_view(request):
+    from apps.users.models import CardBinding, SavedCard
+
+    cards = SavedCard.objects.filter(user=request.user).order_by("-is_default", "-created_at")
+    pending_binding = CardBinding.objects.filter(user=request.user, status="pending").exists()
+    return render(request, "users/payment_methods.html", {
+        "section": "payment_methods",
+        "cards": cards,
+        "pending_binding": pending_binding,
+    })
+
+
+@login_required
+def add_payment_method(request):
+    if request.method != "POST":
+        return redirect("users:payment_methods")
+
+    from apps.payments.gateway import (
+        create_card_binding_payment,
+        credentials_configured,
+        YooKassaError,
+    )
+
+    if not credentials_configured():
+        messages.error(request, "ЮKassa не настроена. Обратитесь к администратору.")
+        return redirect("users:payment_methods")
+
+    try:
+        confirmation_url = create_card_binding_payment(
+            request.user,
+            request.build_absolute_uri(reverse("users:payment_methods")),
+        )
+        return redirect(confirmation_url)
+    except YooKassaError:
+        import logging
+        logging.getLogger(__name__).exception("YooKassa card binding create failed")
+        messages.error(request, "Ошибка при создании платежа. Попробуйте позже.")
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("YooKassa card binding create failed")
+        messages.error(request, "Ошибка платёжной системы. Попробуйте позже.")
+    return redirect("users:payment_methods")
+
+
+@login_required
+@require_POST
+def delete_payment_method(request, pk):
+    from apps.users.models import SavedCard
+
+    card = get_object_or_404(SavedCard, pk=pk, user=request.user)
+    was_default = card.is_default
+    card.delete()
+    if was_default:
+        first = SavedCard.objects.filter(user=request.user).order_by("-created_at").first()
+        if first:
+            first.is_default = True
+            first.save(update_fields=["is_default", "updated_at"])
+    messages.success(request, "Карта удалена.")
+    return redirect("users:payment_methods")
+
+
+@login_required
 @require_POST
 def unblock_user(request, pk):
     from django.http import HttpResponse

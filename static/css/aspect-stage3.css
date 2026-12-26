@@ -496,3 +496,41 @@ html body .aspect-footer__social {
   border-radius: 4px !important;
   font-weight: 700 !important;
 }
+
+/* =========================================================
+   Доработка: сетка карточек товаров — одинаковая ширина
+   и лёгкий zoom фото товара внутри карточки.
+   ========================================================= */
+html body .aspect-product-cell {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+html body .aspect-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+html body .aspect-card__media {
+  overflow: hidden !important;
+}
+
+html body .aspect-card__media-link {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+html body .aspect-card__media-link img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: scale(1.08) !important;
+  transition: transform 0.45s ease !important;
+}
+
+html body .aspect-card:hover .aspect-card__media-link img {
+  transform: scale(1.14) !important;
+}

@@ -14,6 +14,7 @@ from unfold.admin import ModelAdmin, TabularInline as UnfoldTabularInline
 from apps.users.models import (
     User, Address, EmailLog,
     BonusTransaction, PaymentTransaction, UserNotification, PushSubscription,
+    SavedCard, CardBinding,
 )
 class AddressInline(UnfoldTabularInline):
     model = Address
@@ -256,6 +257,30 @@ class PaymentTransactionAdmin(ModelAdmin):
         "created_at", "updated_at", "completed_at", "error_message",
     ]
     ordering = ["-created_at"]
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(SavedCard)
+class SavedCardAdmin(ModelAdmin):
+    list_display = ["user", "payment_method_id", "card_type", "card_last4", "card_expiry", "is_default", "created_at"]
+    list_filter = ["card_type", "is_default", "created_at"]
+    search_fields = ["user__email", "payment_method_id", "card_last4", "card_type"]
+    autocomplete_fields = ["user"]
+    readonly_fields = ["payment_method_id", "card_type", "card_last4", "first6", "expiry_month", "expiry_year", "created_at", "updated_at"]
+
+    def card_expiry(self, obj):
+        return obj.expiry_display
+    card_expiry.short_description = "Срок действия"
+
+
+@admin.register(CardBinding)
+class CardBindingAdmin(ModelAdmin):
+    list_display = ["payment_id", "user", "amount", "status", "created_at"]
+    list_filter = ["status", "created_at"]
+    search_fields = ["payment_id", "user__email"]
+    readonly_fields = ["user", "payment_id", "amount", "status", "error_message", "created_at", "updated_at"]
 
     def has_add_permission(self, request):
         return False

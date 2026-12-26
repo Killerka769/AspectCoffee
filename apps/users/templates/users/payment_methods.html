@@ -1,0 +1,92 @@
+{% extends "users/base_account.html" %}
+{% load static %}
+
+{% block title %}Мои карты{% endblock %}
+
+{% block extra_css %}
+<style>
+.asp-cards { display: flex; flex-direction: column; gap: 24px; }
+.asp-cards__title {
+  font-family: "Roboto Condensed", Arial, sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: .01em;
+  color: #000;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F0F0F0;
+  position: relative;
+}
+.asp-cards__title::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 40px; height: 3px; background: #2A4A34; }
+.asp-cards__note { font-size: 13px; color: #5A5A5A; line-height: 1.6; margin: 0; }
+.asp-cards__add {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 14px 22px; border: 0; border-radius: 12px; background: #2A4A34; color: #fff;
+  font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: 14px;
+  letter-spacing: .1em; text-transform: uppercase; cursor: pointer; text-decoration: none;
+  transition: background .2s ease, transform .2s ease;
+}
+.asp-cards__add:hover { background: #1E3626; transform: translateY(-2px); }
+.asp-cards__empty { background: #fff; border: 1px solid #E5E8E5; border-radius: 20px; padding: 28px 30px; }
+.asp-cards__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.asp-card {
+  background: linear-gradient(135deg, #2A4A34 0%, #1E3626 60%, #000 100%);
+  border-radius: 20px; padding: 24px; color: #fff; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.asp-card::before { content: ""; position: absolute; top: -80px; right: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.12) 0%, transparent 70%); pointer-events: none; }
+.asp-card__top { display: flex; align-items: flex-start; justify-content: space-between; position: relative; z-index: 2; }
+.asp-card__brand { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+.asp-card__badge { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); background: rgba(255,255,255,.14); padding: 4px 8px; border-radius: 6px; }
+.asp-card__number { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: 22px; letter-spacing: .14em; position: relative; z-index: 2; }
+.asp-card__expiry { font-size: 12px; color: rgba(255,255,255,.7); position: relative; z-index: 2; }
+.asp-card__delete { position: relative; z-index: 2; align-self: flex-start; background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: background .2s ease; }
+.asp-card__delete:hover { background: rgba(255,255,255,.12); }
+</style>
+{% endblock %}
+
+{% block account_content %}
+<div class="asp-cards">
+  <h1 class="asp-cards__title">Мои карты</h1>
+
+  {% if pending_binding %}
+  <div class="asp-cards__empty">
+    <p class="asp-cards__note">Привязка карты проверяется. Карта появится в списке после подтверждения платежа. Обновите страницу через несколько секунд.</p>
+  </div>
+  {% endif %}
+
+  {% if cards %}
+  <div class="asp-cards__list">
+    {% for card in cards %}
+    <div class="asp-card">
+      <div class="asp-card__top">
+        <span class="asp-card__brand">{{ card.card_type|default:"Карта" }}</span>
+        {% if card.is_default %}<span class="asp-card__badge">Основная</span>{% endif %}
+      </div>
+      <div class="asp-card__number">•••• {{ card.card_last4 }}</div>
+      <div class="asp-card__expiry">
+        {% if card.expiry_display %}Срок действия: {{ card.expiry_display }}{% else %}&nbsp;{% endif %}
+      </div>
+      <form method="post" action="{% url 'users:delete_payment_method' card.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="asp-card__delete" onclick="return confirm('Удалить эту карту?');">Удалить</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="asp-cards__empty">
+    <p class="asp-cards__note">Пока нет привязанных карт. Нажмите «Привязать карту» — спишем проверочные 10 ₽ и сразу зачислим их на ваш внутренний счёт.</p>
+  </div>
+  {% endif %}
+
+  <div>
+    <form method="post" action="{% url 'users:add_payment_method' %}">
+      {% csrf_token %}
+      <button type="submit" class="asp-cards__add">Привязать карту</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -26,6 +26,10 @@ urlpatterns = [
     path("balance/status/", views.balance_topup_status, name="balance_status"),
     path("balance/topup/", views.topup_balance, name="topup_balance"),
     path("balance/webhook/", yookassa_webhook, name="balance_webhook"),
+    path("payment-methods/", views.payment_methods_view, name="payment_methods"),
+    path("payment-methods/add/", views.add_payment_method, name="add_payment_method"),
+    path("payment-methods/delete/<int:pk>/", views.delete_payment_method, name="delete_payment_method"),
+
     path("promo/", views.promo_view, name="promo"),
     path("navigation/", views.navigation_view, name="navigation"),
     path("statistics/", views.statistics_view, name="statistics"),

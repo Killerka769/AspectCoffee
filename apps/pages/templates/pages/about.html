@@ -191,13 +191,21 @@
   color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important;
 }
 .aspect-about__btn--ghost {
-  background: #FFFFFF; color: #000 !important;
-  -webkit-text-fill-color: #000 !important;
-  border: 1px solid #E5E8E5;
+  background: #000000;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border: 1px solid #000000;
 }
 .aspect-about__btn--ghost:hover {
-  border-color: #2A4A34; color: #2A4A34 !important;
-  -webkit-text-fill-color: #2A4A34 !important;
+  background: #2A4A34;
+  border-color: #2A4A34;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+.aspect-about__btn--ghost:focus-visible,
+.aspect-about__btn--primary:focus-visible {
+  outline: 3px solid #2A4A34;
+  outline-offset: 2px;
 }
 </style>
 {% endblock %}

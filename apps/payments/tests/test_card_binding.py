@@ -1,0 +1,102 @@
+from decimal import Decimal
+
+from django.test import TestCase
+
+from apps.payments.services import apply_verified_card_binding, apply_verified_notification
+from apps.users.models import CardBinding, SavedCard, User
+
+
+class CardBindingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="cards@example.com",
+            password="Strongpass1",
+        )
+
+    def _binding(self, amount="10.00"):
+        return CardBinding.objects.create(
+            user=self.user,
+            payment_id="card-binding-payment-1",
+            amount=Decimal(amount),
+            status=CardBinding.STATUS_PENDING,
+        )
+
+    def _values(self, **overrides):
+        values = {
+            "payment_id": "card-binding-payment-1",
+            "status": "succeeded",
+            "amount": Decimal("10.00"),
+            "currency": "RUB",
+            "user_id": str(self.user.pk),
+            "service": "card_binding",
+            "saved_payment_method_id": "saved-method-42",
+            "payment_method_saved": True,
+            "payment_method_type": "bank_card",
+            "card_last4": "4242",
+            "card_type": "Visa",
+            "first6": "424242",
+            "expiry_month": "12",
+            "expiry_year": "2027",
+        }
+        values.update(overrides)
+        return values
+
+    def test_succeeded_binding_creates_card_and_credits_balance(self):
+        self._binding()
+
+        result = apply_verified_card_binding(self._values())
+
+        self.assertEqual(result["reason"], "succeeded")
+        card = SavedCard.objects.get(user=self.user)
+        self.assertEqual(card.payment_method_id, "saved-method-42")
+        self.assertEqual(card.card_last4, "4242")
+        self.assertEqual(card.card_type, "Visa")
+        self.assertEqual(card.expiry_month, "12")
+        self.assertEqual(card.expiry_year, "2027")
+        self.assertTrue(card.is_default)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("10.00"))
+
+    def test_binding_is_idempotent(self):
+        self._binding()
+        apply_verified_card_binding(self._values())
+
+        result = apply_verified_card_binding(self._values())
+
+        self.assertEqual(result["reason"], "already_succeeded")
+        self.assertEqual(SavedCard.objects.count(), 1)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("10.00"))
+
+    def test_amount_mismatch_does_not_bind_card(self):
+        self._binding()
+
+        result = apply_verified_card_binding(self._values(amount=Decimal("1.00")))
+
+        self.assertEqual(result["reason"], "amount_mismatch")
+        self.assertEqual(SavedCard.objects.count(), 0)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("0.00"))
+
+    def test_missing_binding_is_rejected(self):
+        result = apply_verified_card_binding(self._values())
+        self.assertEqual(result["reason"], "binding_not_found")
+        self.assertEqual(SavedCard.objects.count(), 0)
+
+    def test_method_not_saved_marks_binding_cancelled(self):
+        self._binding()
+        result = apply_verified_card_binding(
+            self._values(payment_method_saved=False, saved_payment_method_id="")
+        )
+        self.assertEqual(result["reason"], "method_not_saved")
+        self.assertEqual(SavedCard.objects.count(), 0)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("0.00"))
+
+    def test_webhook_routes_card_binding_service(self):
+        self._binding()
+
+        result = apply_verified_notification(self._values())
+
+        self.assertEqual(result["reason"], "succeeded")
+        self.assertEqual(SavedCard.objects.count(), 1)

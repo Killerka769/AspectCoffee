@@ -103,6 +103,10 @@ def verified_payment_values(verified):
     method_type = getattr(payment_method, "type", "") or ""
     card = getattr(payment_method, "card", None)
     card_last4 = getattr(card, "last4", "") or ""
+    card_type = getattr(card, "card_type", "") or ""
+    first6 = getattr(card, "first6", "") or ""
+    expiry_month = str(getattr(card, "expiry_month", "") or "")
+    expiry_year = str(getattr(card, "expiry_year", "") or "")
     return {
         "payment_id": getattr(verified, "id", "") or "",
         "status": getattr(verified, "status", "") or "",
@@ -115,6 +119,10 @@ def verified_payment_values(verified):
         "payment_method_saved": method_saved,
         "payment_method_type": method_type,
         "card_last4": card_last4,
+        "card_type": card_type,
+        "first6": first6,
+        "expiry_month": expiry_month,
+        "expiry_year": expiry_year,
     }
 
 
@@ -435,12 +443,130 @@ def sync_balance_transaction(tx):
     )
 
 
+def apply_verified_card_binding(values):
+    """Связать сохранённую карту с пользователем после подтверждённого платежа."""
+    from apps.payments.gateway import card_binding_amount
+    from apps.users.models import CardBinding, SavedCard, User
+
+    payment_id = values.get("payment_id") or ""
+    verified_status = values.get("status") or ""
+    verified_amount = values.get("amount")
+    currency = values.get("currency") or ""
+    user_id = values.get("user_id") or ""
+    saved_payment_method_id = values.get("saved_payment_method_id") or ""
+    payment_method_saved = bool(values.get("payment_method_saved"))
+    card_last4 = values.get("card_last4") or ""
+    card_type = values.get("card_type") or ""
+    first6 = values.get("first6") or ""
+    expiry_month = values.get("expiry_month") or ""
+    expiry_year = values.get("expiry_year") or ""
+
+    result = {
+        "payment_id": payment_id,
+        "verified_status": verified_status,
+        "updated": False,
+        "reason": "",
+    }
+
+    if not payment_id:
+        result["reason"] = "missing_payment_id"
+        return result
+    if currency != "RUB":
+        logger.error("YooKassa card binding currency mismatch for %s: %s", payment_id, currency)
+        result["reason"] = "currency_mismatch"
+        return result
+    expected = card_binding_amount()
+    if verified_amount is None or verified_amount != expected:
+        logger.error(
+            "YooKassa card binding amount mismatch for %s: %s != %s",
+            payment_id,
+            verified_amount,
+            expected,
+        )
+        result["reason"] = "amount_mismatch"
+        return result
+
+    with transaction.atomic():
+        binding = CardBinding.objects.select_for_update().filter(payment_id=payment_id).first()
+        if binding is None:
+            result["reason"] = "binding_not_found"
+            return result
+        if str(user_id) and str(user_id) != str(binding.user_id):
+            logger.error(
+                "YooKassa card binding user mismatch for %s: metadata=%s binding=%s",
+                payment_id,
+                user_id,
+                binding.user_id,
+            )
+            result["reason"] = "user_mismatch"
+            return result
+
+        if verified_status == "succeeded":
+            if binding.status == CardBinding.STATUS_SUCCEEDED:
+                result["reason"] = "already_succeeded"
+                return result
+            if not (payment_method_saved and saved_payment_method_id):
+                binding.status = CardBinding.STATUS_CANCELLED
+                binding.error_message = "ЮKassa не подтвердила сохранение способа оплаты."
+                binding.save(update_fields=["status", "error_message", "updated_at"])
+                result["updated"] = True
+                result["reason"] = "method_not_saved"
+                return result
+
+            user = User.objects.select_for_update().filter(pk=binding.user_id).first()
+            if user is None:
+                result["reason"] = "user_not_found"
+                return result
+
+            card, created = SavedCard.objects.update_or_create(
+                user=user,
+                payment_method_id=saved_payment_method_id,
+                defaults={
+                    "card_last4": card_last4,
+                    "card_type": card_type,
+                    "first6": first6,
+                    "expiry_month": expiry_month,
+                    "expiry_year": expiry_year,
+                },
+            )
+            if created and not SavedCard.objects.filter(user=user, is_default=True).exists():
+                card.is_default = True
+                card.save(update_fields=["is_default", "updated_at"])
+
+            user.balance = (user.balance or Decimal("0")) + binding.amount
+            user.save(update_fields=["balance"])
+
+            binding.status = CardBinding.STATUS_SUCCEEDED
+            binding.error_message = ""
+            binding.save(update_fields=["status", "error_message", "updated_at"])
+            result["updated"] = True
+            result["reason"] = "succeeded"
+            return result
+
+        if verified_status == "canceled":
+            if binding.status == CardBinding.STATUS_SUCCEEDED:
+                result["reason"] = "already_succeeded"
+                return result
+            changed = binding.status != CardBinding.STATUS_CANCELLED
+            if changed:
+                binding.status = CardBinding.STATUS_CANCELLED
+                binding.save(update_fields=["status", "updated_at"])
+            result["updated"] = changed
+            result["reason"] = "canceled"
+            return result
+
+        result["reason"] = verified_status or "pending"
+        return result
+
+
 def apply_verified_notification(values):
     """Route a payment fetched from YooKassa to an order or a balance top-up."""
-    from apps.payments.gateway import SERVICE_BALANCE
+    from apps.payments.gateway import SERVICE_BALANCE, SERVICE_CARD_BINDING
     from apps.users.models import PaymentTransaction
 
     payment_id = values.get("payment_id") or ""
+    if values.get("service") == SERVICE_CARD_BINDING:
+        return apply_verified_card_binding(values)
     is_topup = values.get("service") == SERVICE_BALANCE or PaymentTransaction.objects.filter(payment_id=payment_id).exists()
     if is_topup:
         return apply_verified_balance_topup(

@@ -515,3 +515,81 @@ class PaymentTransaction(models.Model):
         self.user.save()
 
         return True
+
+
+class SavedCard(models.Model):
+    """Привязанная банковская карта пользователя (сохранённый способ оплаты ЮKassa)."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="saved_cards",
+        verbose_name="Пользователь",
+    )
+    payment_method_id = models.CharField(
+        "ID способа оплаты (ЮKassa)",
+        max_length=100,
+        unique=True,
+        db_index=True,
+    )
+    card_last4 = models.CharField("Последние 4 цифры карты", max_length=4, blank=True)
+    card_type = models.CharField("Тип карты", max_length=32, blank=True)
+    first6 = models.CharField("Первые 6 цифр карты", max_length=6, blank=True)
+    expiry_month = models.CharField("Месяц окончания", max_length=2, blank=True)
+    expiry_year = models.CharField("Год окончания", max_length=4, blank=True)
+    is_default = models.BooleanField("По умолчанию", default=False)
+    created_at = models.DateTimeField("Создана", auto_now_add=True)
+    updated_at = models.DateTimeField("Обновлена", auto_now=True)
+
+    class Meta:
+        verbose_name = "Привязанная карта"
+        verbose_name_plural = "Привязанные карты"
+        ordering = ["-is_default", "-created_at"]
+
+    def __str__(self):
+        brand = self.card_type or "Карта"
+        return f"{brand} •••• {self.card_last4}"
+
+    @property
+    def expiry_display(self):
+        if self.expiry_month and self.expiry_year:
+            return f"{self.expiry_month}/{self.expiry_year}"
+        return ""
+
+
+class CardBinding(models.Model):
+    """Проверочный платёж ЮKassa, созданный для привязки карты."""
+
+    STATUS_PENDING = "pending"
+    STATUS_SUCCEEDED = "succeeded"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Ожидание"),
+        (STATUS_SUCCEEDED, "Привязана"),
+        (STATUS_CANCELLED, "Отменена"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="card_bindings",
+        verbose_name="Пользователь",
+    )
+    payment_id = models.CharField(
+        "ID платежа", max_length=100, unique=True, db_index=True,
+    )
+    amount = models.DecimalField("Сумма", max_digits=12, decimal_places=2)
+    status = models.CharField(
+        "Статус", max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True,
+    )
+    error_message = models.TextField("Ошибка", blank=True)
+    created_at = models.DateTimeField("Создано", auto_now_add=True)
+    updated_at = models.DateTimeField("Обновлено", auto_now=True)
+
+    class Meta:
+        verbose_name = "Проверочный платёж привязки карты"
+        verbose_name_plural = "Проверочные платежи привязки карт"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.email} — {self.amount} ₽ ({self.get_status_display()})"

@@ -675,6 +675,29 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
   .aspect-card__footer { flex-wrap: wrap; align-items: flex-start; }
 }
 
+/* ---------- МОБИЛЬНЫЙ ФИЛЬТР: свёрнут по умолчанию (< 768px) ---------- */
+@media (max-width: 767px) {
+  .aspect-catalog__mobile-controls { display: flex; }
+  .aspect-sidebar {
+    display: none;
+    position: fixed;
+    top: auto; right: 0; bottom: 0; left: 0;
+    width: 100%;
+    max-height: 85dvh;
+    height: auto;
+    margin: 0;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    background: #fff;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.14);
+    overflow-y: auto;
+    z-index: 9990;
+  }
+  .aspect-sidebar.is-open { display: block; }
+  .aspect-sidebar-backdrop { z-index: 9980 !important; }
+}
+
 .aspect-sidebar-backdrop {
   position: fixed;
   inset: 0;
@@ -1707,10 +1730,16 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
     document.documentElement.classList.remove('aspect-filter-scroll-lock');
     document.body.classList.remove('aspect-filter-scroll-lock');
   }
-  btn && btn.addEventListener('click', openSidebar);
+  btn && btn.addEventListener('click', function() {
+    if (sidebar && sidebar.classList.contains('is-open')) closeSidebar();
+    else openSidebar();
+  });
   var closeBtn = document.getElementById('mobile-filter-close');
   closeBtn && closeBtn.addEventListener('click', closeSidebar);
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSidebar(); });
+  window.addEventListener('resize', function() {
+    if (window.innerWidth > 767) closeSidebar();
+  });
   document.body.addEventListener('htmx:beforeSwap', function(e) {
     if (e.detail && e.detail.target && e.detail.target.id === 'catalog-main') closeSidebar();
   });

@@ -14,6 +14,7 @@ MONEY_QUANT = Decimal("0.01")
 SERVICE_ORDER = "order"
 SERVICE_BALANCE = "balance_topup"
 SERVICE_RECURRING = "recurring_order"
+SERVICE_CARD_BINDING = "card_binding"
 
 # Official notification sources: https://yookassa.ru/developers/using-api/webhooks
 YOOKASSA_NETWORKS = tuple(
@@ -414,4 +415,75 @@ def webhook_ip_allowed(request):
     if ip.is_loopback or ip.is_private or ip.is_reserved:
         return True
     return any(ip in network for network in YOOKASSA_NETWORKS)
+
+
+def card_binding_amount():
+    """Проверочная сумма, списываемая при привязке карты (зачисляется на баланс)."""
+    raw = getattr(settings, "YOOKASSA_CARD_BINDING_AMOUNT", "10.00")
+    try:
+        amount = Decimal(str(raw)).quantize(MONEY_QUANT, rounding=ROUND_HALF_UP)
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise YooKassaError("Invalid card binding amount") from exc
+    if amount <= 0:
+        raise YooKassaError("Card binding amount must be positive")
+    return amount
+
+
+def metadata_for_card_binding(user):
+    return {
+        "userId": str(user.pk),
+        "user_id": str(user.pk),
+        "orderId": "",
+        "order_id": "",
+        "service": SERVICE_CARD_BINDING,
+    }
+
+
+def build_card_binding_receipt(user, amount):
+    return build_receipt(
+        getattr(user, "email", ""),
+        getattr(user, "phone", ""),
+        [{
+            "description": "Привязка банковской карты Aspect Coffee",
+            "quantity": 1,
+            "amount": amount,
+            "subject": "service",
+            "mode": "full_payment",
+        }],
+        "Привязка банковской карты Aspect Coffee",
+        amount,
+        "service",
+        "full_payment",
+    )
+
+
+def create_card_binding_payment(user, return_url):
+    """Создать проверочный платёж с сохранением способа оплаты и вернуть confirmation_url."""
+    from apps.users.models import CardBinding
+
+    yookassa = configure_client()
+    amount = card_binding_amount()
+    payload = {
+        "amount": amount_payload(amount),
+        "confirmation": {"type": "redirect", "return_url": return_url},
+        "capture": True,
+        "save_payment_method": True,
+        "merchant_customer_id": str(user.pk),
+        "description": "Привязка банковской карты — Aspect Coffee"[:128],
+        "metadata": metadata_for_card_binding(user),
+    }
+    receipt = build_card_binding_receipt(user, amount)
+    if receipt:
+        payload["receipt"] = receipt
+    remote = yookassa.Payment.create(payload, str(uuid.uuid4()))
+    confirmation_url = _confirmation_url(remote)
+    if not confirmation_url:
+        raise YooKassaError("YooKassa did not return a confirmation URL")
+    CardBinding.objects.create(
+        user=user,
+        payment_id=remote.id,
+        amount=amount,
+        status="pending",
+    )
+    return confirmation_url
 
