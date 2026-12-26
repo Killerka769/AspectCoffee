@@ -34,6 +34,7 @@ from drf_spectacular.views import (
 from rest_framework.permissions import IsAdminUser
 from drf_spectacular.views import SpectacularAPIView
 from apps.pages.views_webhook import webhook_deploy
+from apps.payments.views import PaymentWebhookView
 urlpatterns = [
     path("service-worker.js", service_worker, name="service_worker"),
     path("sw.js", pwa_worker, name="pwa_worker"),
@@ -100,6 +101,10 @@ urlpatterns += [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema", permission_classes=[IsAdminUser]), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema", permission_classes=[IsAdminUser]), name="redoc"),
     path("webhook/deploy/", webhook_deploy, name="webhook_deploy"),
+    # Canonical YooKassa notification URL. One shop has one HTTP-notification URL,
+    # so this endpoint handles both orders and balance top-ups.
+    path("payments/webhook/", PaymentWebhookView.as_view(), name="yookassa_payment_webhook"),
+    path("balance/webhook/", PaymentWebhookView.as_view(), name="yookassa_balance_webhook"),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

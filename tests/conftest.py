@@ -42,6 +42,9 @@ def mock_yookassa(monkeypatch):
         payment = Payment.objects.select_related("order").get(
             yookassa_id=payment_id
         )
+            amount=SimpleNamespace(value=str(payment.amount)),
+            currency="RUB",
+            metadata=SimpleNamespace(user_id=str(payment.order_id)),
         status = "pending" if "pending" in payment_id else "succeeded"
         return SimpleNamespace(
             id=payment_id,

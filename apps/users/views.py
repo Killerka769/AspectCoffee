@@ -776,28 +776,9 @@ def balance_view(request):
     from django.utils import timezone
     from django.db import transaction
     user = request.user
-    if hasattr(settings, "YOOKASSA_SHOP_ID") and settings.YOOKASSA_SHOP_ID:
-        pending_txs = PaymentTransaction.objects.filter(user=user, status="pending")
-        for tx in pending_txs:
-            try:
-                from yookassa import Configuration, Payment as YooPayment
-                Configuration.account_id = settings.YOOKASSA_SHOP_ID
-                Configuration.secret_key = settings.YOOKASSA_SECRET_KEY
-                payment_data = YooPayment.find_one(tx.payment_id)
-                if payment_data.status == "succeeded":
-                    with transaction.atomic():
-                        tx = PaymentTransaction.objects.select_for_update().get(id=tx.id)
-                        if tx.status != "completed":
-                            from decimal import Decimal
-                            user.balance += tx.amount
-                            user.save(update_fields=["balance"])
-                            tx.status = "completed"
-                            tx.completed_at = timezone.now()
-                            tx.save(update_fields=["status", "completed_at"])
-                            from django.contrib import messages
-                            messages.success(request, f"Баланс пополнен на {tx.amount} ₽")
-            except Exception:
-                pass
+    # Visiting return_url must not credit the balance. The webhook does that
+    # after a verified payment.succeeded, and this page only displays the result.
+    topup_pending = PaymentTransaction.objects.filter(user=user, status="pending").exists()
     user.expire_old_bonus()
     available_points = user.get_available_bonus_points()
     transactions = BonusTransaction.objects.filter(user=user).select_related("order")[:20]
@@ -805,6 +786,28 @@ def balance_view(request):
         "section": "balance",
         "transactions": transactions,
         "available_points": available_points,
+        "topup_pending": topup_pending,
+    })
+
+
+@login_required
+def balance_topup_status(request):
+    """Read-only poll target. Does not credit the balance."""
+    from django.http import JsonResponse
+    from apps.users.models import PaymentTransaction
+
+    latest = PaymentTransaction.objects.filter(user=request.user).order_by("-created_at").first()
+    if latest is None:
+        ui_status = "none"
+    elif latest.status == "completed":
+        ui_status = "paid"
+    elif latest.status == "canceled":
+        ui_status = "canceled"
+    else:
+        ui_status = "pending"
+    return JsonResponse({
+        "status": ui_status,
+        "balance": str(request.user.balance),
     })
 
 
@@ -983,44 +986,21 @@ def topup_balance(request):
             return redirect("users:balance")
 
         try:
-            from yookassa import Configuration, Payment
-            from django.conf import settings
-            import uuid
+            from apps.payments.gateway import create_balance_payment, credentials_configured
 
-            if not hasattr(settings, "YOOKASSA_SHOP_ID") or not settings.YOOKASSA_SHOP_ID:
+            if not credentials_configured():
                 messages.error(request, "ЮKassa не настроена. Обратитесь к администратору.")
                 return redirect("users:balance")
-
-            Configuration.account_id = settings.YOOKASSA_SHOP_ID
-            Configuration.secret_key = settings.YOOKASSA_SECRET_KEY
-
-            payment = Payment.create({
-                "amount": {
-                    "value": str(amount),
-                    "currency": "RUB"
-                },
-                "confirmation": {
-                    "type": "redirect",
-                    "return_url": request.build_absolute_uri("/account/balance/")
-                },
-                "capture": True,
-                "description": f"Пополнение баланса: {request.user.email}",
-                "metadata": {
-                    "user_id": request.user.id
-                }
-            }, str(uuid.uuid4()))
-
-            from apps.users.models import PaymentTransaction
-            PaymentTransaction.objects.create(
-                user=request.user,
-                payment_id=payment.id,
-                amount=amount,
-                status="pending",
-                provider="yookassa"
+            confirmation_url = create_balance_payment(
+                request.user,
+                amount,
+                request.build_absolute_uri("/account/balance/"),
             )
-            return redirect(payment.confirmation.confirmation_url)
-        except Exception as e:
-            messages.error(request, f"Ошибка платежной системы: {str(e)}")
+            return redirect(confirmation_url)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("YooKassa top-up create failed")
+            messages.error(request, "Ошибка платежной системы. Попробуйте позже.")
             return redirect("users:balance")
     return redirect("users:balance")
 

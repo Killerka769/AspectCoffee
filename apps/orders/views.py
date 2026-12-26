@@ -475,62 +475,14 @@ def basket_view(request):
                     _cdek_log.getLogger(__name__).error(f"CDEK waybill queue error for order {order.id}: {exc}")
 
             if order.payment_method in ["card", "sbp"]:
-                shop_id = getattr(settings, "YOOKASSA_SHOP_ID", "")
-                secret_key = getattr(settings, "YOOKASSA_SECRET_KEY", "")
-                if shop_id and secret_key:
-                    import yookassa
-                    yookassa.Configuration.account_id = shop_id
-                    yookassa.Configuration.secret_key = secret_key
-                    import uuid
-                    from apps.payments.models import Payment
-                    idempotency_key = str(uuid.uuid4())
+                from apps.payments.gateway import credentials_configured, create_order_redirect_payment
 
-                    payment_payload = {
-                        "amount": {
-                            "value": str(order.total_amount),
-                            "currency": "RUB",
-                        },
-                        "confirmation": {
-                            "type": "redirect",
-                            "return_url": request.build_absolute_uri(
-                                reverse("orders:order_success", args=[order.id])
-                            ),
-                        },
-                        "capture": True,
-                        "description": f"Заказ #{order.id} — Aspect Coffee",
-                        "metadata": {"order_id": str(order.id)},
-                    }
-                    if recurring_plan is not None:
-                        payment_payload["save_payment_method"] = True
-                        payment_payload["merchant_customer_id"] = str(order_user.pk)
-
-                    payment_data = yookassa.Payment.create(payment_payload, idempotency_key)
-
-                    payment, _ = Payment.objects.get_or_create(
-                        order=order,
-                        defaults={
-                            "yookassa_id": payment_data.id,
-                            "amount": order.total_amount,
-                            "status": Payment.STATUS_PENDING,
-                            "confirmation_url": payment_data.confirmation.confirmation_url,
-                        },
+                if credentials_configured():
+                    payment = create_order_redirect_payment(
+                        order,
+                        request.build_absolute_uri(reverse("orders:order_success", args=[order.id])),
+                        save_payment_method=recurring_plan is not None,
                     )
-                    if payment.yookassa_id != payment_data.id:
-                        payment.yookassa_id = payment_data.id
-                        payment.confirmation_url = payment_data.confirmation.confirmation_url
-                        payment.save(update_fields=["yookassa_id", "confirmation_url"])
-                    if order.payment_id != payment_data.id:
-                        order.payment_id = payment_data.id
-                        order.save(update_fields=["payment_id"])
-
-                    from apps.payments.tasks import check_payment_timeout
-
-                    timeout_minutes = site_settings.payment_timeout_minutes or 10
-                    check_payment_timeout.apply_async(
-                        args=[payment.id],
-                        countdown=timeout_minutes * 60,
-                    )
-
                     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
                         from django.http import JsonResponse
                         return JsonResponse({"redirect_url": payment.confirmation_url})
@@ -748,27 +700,34 @@ def order_success(request, order_id):
     order = get_object_or_404(Order, pk=order_id)
     if not _can_view_checkout_order(request, order):
         return redirect("catalog:index")
-    if order.payment_method in (Order.PAYMENT_CARD, Order.PAYMENT_SBP):
-        try:
-            payment = order.payment
-        except Exception:
-            payment = None
-        if payment and payment.yookassa_id:
-            try:
-                from apps.payments.services import sync_payment_from_yookassa
-
-                sync_payment_from_yookassa(payment)
-                order.refresh_from_db()
-            except Exception:
-                import logging
-
-                logging.getLogger(__name__).exception(
-                    "Could not reconcile payment on return for order #%s", order.pk
-                )
+    # return_url is not proof of payment. Status changes only after a verified
+    # payment.succeeded webhook (or the background reconciler).
     from apps.payments.services import order_payment_context
 
     context = {"order": order, **order_payment_context(order)}
     return render(request, "orders/success.html", context)
+
+
+@require_GET
+def order_payment_status(request, order_id):
+    """Read-only status for the return page. Does not mark the order paid."""
+    order = get_object_or_404(Order, pk=order_id)
+    if not _can_view_checkout_order(request, order):
+        return JsonResponse({"status": "forbidden"}, status=403)
+    from apps.payments.services import order_payment_context
+
+    state = order_payment_context(order)
+    if order.payment_status == Order.PAYMENT_STATUS_PAID:
+        ui_status = "paid"
+    elif state["payment_failed"] or state["payment_expired"]:
+        ui_status = "canceled"
+    else:
+        ui_status = "pending"
+    return JsonResponse({
+        "status": ui_status,
+        "payment_status": order.payment_status,
+        "order_status": order.status,
+    })
 
 
 @require_GET

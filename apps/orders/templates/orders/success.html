@@ -18,8 +18,8 @@
             {% endif %}
 
             {% if payment_unpaid %}
-            <h1 class="text-3xl md:text-4xl aspect-display-black uppercase mb-3 tracking-tight">{% if payment_expired %}Время оплаты истекло{% else %}Заказ ожидает оплаты{% endif %}</h1>
-            <p class="text-black/40 text-lg mb-5 font-medium tracking-tight">{% if payment_expired %}Оплата не подтверждена, заказ не передан в работу.{% else %}Оплата пока не подтверждена. Заказ сохранён, но ещё не передан в работу.{% endif %}</p>
+            <h1 class="text-3xl md:text-4xl aspect-display-black uppercase mb-3 tracking-tight">{% if payment_failed or payment_expired %}Отменено{% else %}Оплата проверяется{% endif %}</h1>
+            <p class="text-black/40 text-lg mb-5 font-medium tracking-tight">{% if payment_expired %}Время оплаты истекло. Заказ не передан в работу.{% elif payment_failed %}Оплата отменена. Заказ не передан в работу.{% else %}Оплата проверяется. Статус обновится автоматически, как только банк подтвердит платёж.{% endif %}</p>
             {% if payment_can_resume %}
             <div class="mb-10 text-[13px] font-bold text-amber-700"
                  x-data="{ remaining: {{ payment_remaining_seconds|default:0 }} }"
@@ -31,7 +31,8 @@
             <div class="mb-10"></div>
             {% endif %}
             {% else %}
-            <h1 class="text-3xl md:text-4xl aspect-display-black uppercase mb-3 tracking-tight">{{ site_settings.success_title|default:"Заказ оформлен!" }}</h1>
+            <h1 class="text-3xl md:text-4xl aspect-display-black uppercase mb-3 tracking-tight">Оплачено</h1>
+            <p class="text-black/40 text-lg mb-3 font-medium tracking-tight">{{ site_settings.success_title|default:"Заказ оформлен!" }}</p>
             <p class="text-black/40 text-lg mb-10 font-medium tracking-tight">{{ site_settings.success_message|default:"Спасибо за ваш выбор. Мы уже начали готовить посылку." }}</p>
             {% endif %}
 
@@ -95,4 +96,22 @@
         <p class="mt-8 text-black/20 text-[10px] font-black uppercase tracking-[0.3em]">{{ site_settings.success_footer|default:"Aspect Coffee • Fresh Roasting Daily" }}</p>
     </div>
 </main>
+{% if payment_pending and not payment_expired %}
+<script>
+(function () {
+  var url = "{% url 'orders:payment_status' order.pk %}";
+  var timer = setInterval(function () {
+    fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin"})
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (data && data.status && data.status !== "pending") {
+          clearInterval(timer);
+          window.location.reload();
+        }
+      })
+      .catch(function () {});
+  }, 3000);
+})();
+</script>
+{% endif %}
 {% endblock %}

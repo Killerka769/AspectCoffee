@@ -23,6 +23,7 @@ urlpatterns = [
     path("wishlist/remove/<int:product_id>/", views.remove_from_wishlist, name="remove_from_wishlist"),
     path("discount/", views.discount_view, name="discount"),
     path("balance/", views.balance_view, name="balance"),
+    path("balance/status/", views.balance_topup_status, name="balance_status"),
     path("balance/topup/", views.topup_balance, name="topup_balance"),
     path("balance/webhook/", yookassa_webhook, name="balance_webhook"),
     path("promo/", views.promo_view, name="promo"),

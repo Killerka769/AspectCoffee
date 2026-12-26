@@ -94,6 +94,9 @@ def verified_payment_values(verified):
         amount = Decimal(str(verified.amount.value))
     except (AttributeError, InvalidOperation, TypeError):
         amount = None
+    currency = getattr(getattr(verified, "amount", None), "currency", "") or ""
+    user_id = metadata.get("user_id") or metadata.get("userId") or ""
+    service = str(metadata.get("service") or "")
     payment_method = getattr(verified, "payment_method", None)
     method_id = getattr(payment_method, "id", "") or ""
     method_saved = bool(getattr(payment_method, "saved", False))
@@ -105,6 +108,9 @@ def verified_payment_values(verified):
         "status": getattr(verified, "status", "") or "",
         "order_id": order_id,
         "amount": amount,
+        "currency": str(currency),
+        "user_id": str(user_id),
+        "service": service,
         "saved_payment_method_id": method_id if method_saved else "",
         "payment_method_saved": method_saved,
         "payment_method_type": method_type,
@@ -121,6 +127,7 @@ def apply_verified_payment(
     payment_method_saved=False,
     payment_method_type="",
     card_last4="",
+    currency="RUB",
 ):
     """Apply a status obtained directly from YooKassa, idempotently."""
     result = {
@@ -170,6 +177,16 @@ def apply_verified_payment(
         order = Order.objects.select_for_update().filter(pk=payment.order_id).first()
         if order is None:
             result["reason"] = "order_not_found"
+            return result
+
+        if currency != "RUB":
+            logger.error(
+                "YooKassa currency mismatch for payment %s / order #%s: %s",
+                payment_id,
+                order.pk,
+                currency,
+            )
+            result["reason"] = "currency_mismatch"
             return result
 
         if verified_amount is None or verified_amount != order.total_amount:
@@ -336,4 +353,112 @@ def sync_payment_from_yookassa(payment):
         values["payment_method_saved"],
         values["payment_method_type"],
         values["card_last4"],
+        values["currency"] or "RUB",
     )
+def apply_verified_balance_topup(payment_id, verified_status, verified_amount, currency="RUB", metadata_user_id=""):
+    """Credit a balance top-up once, only after a verified succeeded payment."""
+    from apps.users.models import PaymentTransaction, User
+
+    result = {
+        "payment_id": payment_id,
+        "verified_status": verified_status,
+        "updated": False,
+        "reason": "",
+    }
+    if not payment_id:
+        result["reason"] = "missing_payment_id"
+        return result
+    if currency != "RUB":
+        logger.error("YooKassa balance currency mismatch for %s: %s", payment_id, currency)
+        result["reason"] = "currency_mismatch"
+        return result
+
+    with transaction.atomic():
+        tx = PaymentTransaction.objects.select_for_update().filter(payment_id=payment_id).first()
+        if tx is None:
+            result["reason"] = "transaction_not_found"
+            return result
+        if metadata_user_id and str(metadata_user_id) != str(tx.user_id):
+            logger.error(
+                "YooKassa balance user mismatch for %s: metadata=%s tx=%s",
+                payment_id,
+                metadata_user_id,
+                tx.user_id,
+            )
+            result["reason"] = "user_mismatch"
+            return result
+        if verified_status == "succeeded":
+            if verified_amount is None or verified_amount != tx.amount:
+                logger.error(
+                    "YooKassa balance amount mismatch for %s: %s != %s",
+                    payment_id,
+                    verified_amount,
+                    tx.amount,
+                )
+                result["reason"] = "amount_mismatch"
+                return result
+            if tx.status == "completed":
+                result["reason"] = "already_completed"
+                return result
+            user = User.objects.select_for_update().get(pk=tx.user_id)
+            user.balance += tx.amount
+            user.save(update_fields=["balance"])
+            tx.status = "completed"
+            tx.completed_at = timezone.now()
+            tx.save(update_fields=["status", "completed_at", "updated_at"])
+            result["updated"] = True
+            result["reason"] = "succeeded"
+            return result
+        if verified_status == "canceled":
+            if tx.status == "completed":
+                result["reason"] = "already_completed"
+                return result
+            if tx.status != "canceled":
+                tx.status = "canceled"
+                tx.save(update_fields=["status", "updated_at"])
+                result["updated"] = True
+            result["reason"] = "canceled"
+            return result
+        result["reason"] = verified_status or "pending"
+        return result
+
+
+def sync_balance_transaction(tx):
+    verified = fetch_yookassa_payment(tx.payment_id)
+    values = verified_payment_values(verified)
+    return apply_verified_balance_topup(
+        values["payment_id"] or tx.payment_id,
+        values["status"],
+        values["amount"],
+        values["currency"] or "",
+        values["user_id"],
+    )
+
+
+def apply_verified_notification(values):
+    """Route a payment fetched from YooKassa to an order or a balance top-up."""
+    from apps.payments.gateway import SERVICE_BALANCE
+    from apps.users.models import PaymentTransaction
+
+    payment_id = values.get("payment_id") or ""
+    is_topup = values.get("service") == SERVICE_BALANCE or PaymentTransaction.objects.filter(payment_id=payment_id).exists()
+    if is_topup:
+        return apply_verified_balance_topup(
+            payment_id,
+            values.get("status"),
+            values.get("amount"),
+            values.get("currency") or "",
+            values.get("user_id") or "",
+        )
+    return apply_verified_payment(
+        payment_id,
+        values.get("status"),
+        values.get("order_id"),
+        values.get("amount"),
+        values.get("saved_payment_method_id") or "",
+        values.get("payment_method_saved") or False,
+        values.get("payment_method_type") or "",
+        values.get("card_last4") or "",
+        values.get("currency") or "",
+    )
+

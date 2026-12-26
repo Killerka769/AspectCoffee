@@ -16,6 +16,7 @@ urlpatterns = [
     path("basket/address/<int:address_id>/edit/", views.edit_address, name="edit_address"),
     path("basket/address/<int:address_id>/delete/", views.delete_address, name="delete_address"),
     path("order/success/<int:order_id>/", views.order_success, name="order_success"),
+    path("order/<int:order_id>/payment-status/", views.order_payment_status, name="payment_status"),
     path("order/<int:order_id>/resume-payment/", views.resume_order_payment, name="resume_payment"),
     path("compare/badge/", views.compare_badge, name="compare_badge"),
     path("wishlist/badge/", views.wishlist_badge, name="wishlist_badge"),

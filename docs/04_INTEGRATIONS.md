@@ -22,6 +22,7 @@ docker compose logs --since=10m web celery
 |---|---|---|---|
 | ЮKassa | `.env.prod`: `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` | Подставить пару ключей тестового либо настоящего магазина | `/payments/webhook/`, `/balance/webhook/` |
 | СДЭК API v2 | `.env.prod`: `CDEK_CLIENT_ID`, `CDEK_CLIENT_SECRET`, `CDEK_API_URL`, `CDEK_TEST_MODE` | Одновременно заменить credentials и endpoint среды | Исходящие запросы, входящего webhook нет |
+| ЮKassa | `.env.prod`: `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` | Подставить пару ключей тестового либо настоящего магазина | `/payments/webhook/` (canonical), `/account/balance/webhook/`, `/api/v1/payments/webhook/` |
 | Яндекс OAuth | Django DB: `SocialApp` provider `yandex`, привязка к `Site` | Создать/выбрать приложение нужной среды и заменить Client ID/secret в админке | `/accounts/yandex/login/callback/` |
 | VK ID OAuth | Django DB: `SocialApp` provider `vk`, привязка к `Site` | Заменить Client ID/secret и redirect URI приложения | `/accounts/vk/login/callback/` |
 | SMTP | `.env.prod` + Postfix/OpenDKIM на host | Для внешнего SMTP заменить host/port/auth/TLS; текущая схема использует локальный Postfix | SMTP не имеет HTTP callback |

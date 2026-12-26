@@ -87,6 +87,34 @@ def sync_pending_payments():
         except Exception:
             result["errors"] += 1
             logger.exception("Failed to reconcile YooKassa payment #%s", payment.pk)
+    result.update(_sync_pending_balance_topups())
+    return result
+
+
+def _sync_pending_balance_topups():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.payments.services import sync_balance_transaction
+    from apps.users.models import PaymentTransaction
+
+    cutoff = timezone.now() - timedelta(days=30)
+    transactions = PaymentTransaction.objects.filter(
+        status="pending",
+        provider="yookassa",
+        created_at__gte=cutoff,
+    ).order_by("created_at")[:200]
+    result = {"balance_checked": 0, "balance_updated": 0, "balance_errors": 0}
+    for tx in transactions:
+        result["balance_checked"] += 1
+        try:
+            synced = sync_balance_transaction(tx)
+            if synced.get("updated"):
+                result["balance_updated"] += 1
+        except Exception:
+            result["balance_errors"] += 1
+            logger.exception("Failed to reconcile balance top-up %s", tx.payment_id)
     return result
 
 
@@ -120,16 +148,10 @@ def process_refund(self, order_id: int):
 
         import yookassa
         import uuid
-        yookassa.Configuration.account_id = shop_id
-        yookassa.Configuration.secret_key = secret_key
+        from apps.payments.gateway import configure_client, refund_payload
 
-        refund = yookassa.Refund.create({
-            "amount": {
-                "value": str(payment.amount),
-                "currency": "RUB",
-            },
-            "payment_id": payment.yookassa_id,
-        }, str(uuid.uuid4()))
+        yookassa = configure_client()
+        refund = yookassa.Refund.create(refund_payload(payment), str(uuid.uuid4()))
 
         with transaction.atomic():
             payment.status = Payment.STATUS_REFUNDED
@@ -243,21 +265,17 @@ def process_recurring_charge(self, charge_id: int):
             charge.save(update_fields=["status", "error_message", "updated_at"])
             order = charge.order or _create_order_for_recurring_charge(charge)
 
-        import yookassa
+        from apps.payments.gateway import create_recurring_payment
 
-        yookassa.Configuration.account_id = settings.YOOKASSA_SHOP_ID
-        yookassa.Configuration.secret_key = settings.YOOKASSA_SECRET_KEY
-        payment_data = yookassa.Payment.create({
-            "amount": {"value": str(order.total_amount), "currency": "RUB"},
-            "payment_method_id": plan.saved_payment_method_id,
-            "capture": True,
-            "description": f"Автоповтор заказа #{plan.source_order_id} — Aspect Coffee",
-            "metadata": {
-                "order_id": str(order.id),
-                "recurring_order_id": str(plan.id),
-                "recurring_charge_id": str(charge.id),
+        payment_data = create_recurring_payment(
+            order,
+            plan.saved_payment_method_id,
+            charge.idempotency_key,
+            {
+                "recurring_order_id": plan.id,
+                "recurring_charge_id": charge.id,
             },
-        }, str(charge.idempotency_key))
+        )
 
         Payment.objects.update_or_create(
             order=order,
@@ -279,6 +297,7 @@ def process_recurring_charge(self, charge_id: int):
             values["amount"], values["saved_payment_method_id"],
             values["payment_method_saved"], values["payment_method_type"],
             values["card_last4"],
+            values["currency"] or "RUB",
         )
         return {"status": values["status"], "order_id": order.id}
     except Exception as exc:

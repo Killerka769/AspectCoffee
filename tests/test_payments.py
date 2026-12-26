@@ -207,7 +207,7 @@ class TestPendingPaymentReturnFlow:
 
         assert response.status_code == 200
         body = response.content.decode("utf-8")
-        assert "Заказ ожидает оплаты" in body
+        assert "Оплата проверяется" in body
         assert "Вернуться к оплате" in body
         assert "Заказ оформлен!" not in body
         order.refresh_from_db()
