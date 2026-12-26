@@ -307,6 +307,49 @@
     <p class="asp-bal__bonus-hint">Оплата проверяется. Баланс обновится после подтверждения платежа, а не после возврата со страницы банка.</p>
   </div>
   <script>
+    (function () {
+        var url = "{% url 'users:balance_topup_status' %}";
+        var box = document.getElementById("topup-status");
+        var hint = box ? box.querySelector(".asp-bal__bonus-hint") : null;
+        var attempts = 0;
+        var maxAttempts = 20;
+    
+        var timer = setInterval(function () {
+            attempts++;
+            fetch(url, {credentials: "same-origin"})
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (data) {
+                    if (!data) return;
+                    if (data.status === "pending") {
+                        if (attempts >= maxAttempts) {
+                            clearInterval(timer);
+                            if (hint) {
+                                hint.textContent = "Платёж обрабатывается, обновите страницу чуть позже";
+                            }
+                        }
+                        return;
+                    }
+    
+                    clearInterval(timer);
+                    if (box && hint) {
+                        if (data.status === "none") {
+                            box.style.display = "none";
+                        } else if (data.status === "canceled") {
+                            hint.textContent = "Отменено";
+                        } else if (data.status === "refunded") {
+                            hint.textContent = "Возвращено";
+                        } else {
+                            hint.textContent = "Оплачено";
+                        }
+                    }
+                    window.history.replaceState({}, '', window.location.pathname);
+                })
+                .catch(function () {});
+        }, 3000);
+    })();
+    </script>
+
+  <script>
   (function () {
     var url = "{% url 'users:balance_status' %}";
     var box = document.getElementById("topup-status");
