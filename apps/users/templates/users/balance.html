@@ -308,7 +308,7 @@
   </div>
   <script>
     (function () {
-        var url = "{% url 'users:balance_topup_status' %}";
+        var url = "{% url 'users:balance_status' %}";
         var box = document.getElementById("topup-status");
         var hint = box ? box.querySelector(".asp-bal__bonus-hint") : null;
         var attempts = 0;
