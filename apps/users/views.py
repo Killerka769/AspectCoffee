@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from apps.orders.models import Order, OrderItem, Wishlist, Cart, CartItem, ProductNote
 from apps.users.models import Address, EmailLog
+from .name_validation import validate_person_name
 from .verification import (
     send_verification_email,
     verify_otp_code,
@@ -115,6 +116,10 @@ def profile(request):
 
         # Standard profile update
         full_name = request.POST.get("full_name", "").strip()
+        name_ok, name_error = validate_person_name(full_name, "Имя и фамилия")
+        if not name_ok:
+            messages.error(request, name_error)
+            return redirect("users:profile")
         parts = full_name.split(None, 1)
         user.first_name = parts[0] if parts else ""
         user.last_name = parts[1] if len(parts) > 1 else ""
@@ -460,7 +465,11 @@ def register(request):
         phone = normalize_phone(phone_raw, phone_code)
         errors = {}
         if not full_name:
-            errors["full_name"] = "Количество символов в поле должно быть не меньше 1."
+            errors["full_name"] = "Укажите имя и фамилию."
+        else:
+            name_ok, name_error = validate_person_name(full_name, "Имя и фамилия")
+            if not name_ok:
+                errors["full_name"] = name_error
         if not email:
             errors["email"] = "Поле должно быть действительным электронным адресом."
         elif not re.match(r'^[^@]+@[^@]+\.[^@]+$', email):

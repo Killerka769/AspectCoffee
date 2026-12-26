@@ -198,11 +198,21 @@
   html body h2.aspect-guide__cta-title,
   html body h2.aspect-partners__cta-title,
   html body h2.asp-rules__cta-title,
-  html body h2.aspect-grind__cta-title {
+  html body h2.aspect-grind__cta-title,
+  html body h2.aspect-office__cta-title {
     color: #FFFFFF !important;
     -webkit-text-fill-color: #FFFFFF !important;
     max-width: 100%;
     white-space: normal;
+  }
+  /* CTA «Хотите обсудить условия?» (Кофе в офис): на мобильных кнопка на всю ширину */
+  @media (max-width: 767px) {
+    html body .aspect-office__cta .aspect-office__cta-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      box-sizing: border-box;
+    }
   }
   html body .aspect-hero h3.aspect-hero__card-title,
   html body .aspect-banner h2.aspect-banner__title,
@@ -289,7 +299,7 @@
     font-weight: 900 !important;
     margin: 0 0 0.35em !important;
   }
-  h2:not(.aspect-about__section-title):not(.aspect-doc__section-title):not(.aspect-discount__section-title):not(.aspect-partners__section-title):not(.aspect-contact__card-title):not(.aspect-footer__title):not(.aspect-cta__title):not(.aspect-discount__cta-title):not(.aspect-return__cta-title):not(.aspect-guide__cta-title):not(.aspect-partners__cta-title):not(.asp-rules__cta-title):not(.aspect-grind__cta-title):not(.aspect-faq__cta-title):not(.asp-jrn__sidebar-title):not(.asp-jrn__feed-title):not(.asp-profile__section-title):not(.asp-orders__section-title) {
+  h2:not(.aspect-about__section-title):not(.aspect-doc__section-title):not(.aspect-discount__section-title):not(.aspect-partners__section-title):not(.aspect-contact__card-title):not(.aspect-footer__title):not(.aspect-cta__title):not(.aspect-discount__cta-title):not(.aspect-return__cta-title):not(.aspect-guide__cta-title):not(.aspect-partners__cta-title):not(.asp-rules__cta-title):not(.aspect-grind__cta-title):not(.aspect-office__cta-title):not(.aspect-faq__cta-title):not(.asp-jrn__sidebar-title):not(.asp-jrn__feed-title):not(.asp-profile__section-title):not(.asp-orders__section-title) {
     font-size: clamp(2rem, 3.8vw, 3.25rem) !important;
     line-height: 1.06 !important;
     font-weight: 900 !important;
@@ -302,7 +312,7 @@
     margin: 0 0 0.45em !important;
   }
   h1:not(.aspect-about__title):not(.aspect-about__section-title):not(.aspect-faq__title):not(.aspect-doc__title):not(.aspect-discount__title):not(.aspect-contact__title):not(.aspect-partners__title):not(.aspect-auth__title):not(.asp-auth__title):not(.asp-pwd__title):not(.aspect-404__title):not(.aspect-account__page-title):not(.asp-profile__name):not(.asp-stat__title):not(.asp-bal__title):not(.asp-od__title):not(.asp-fav__title):not(.asp-bl__title):not(.asp-comm__title):not(.asp-jrn__title):not(.aspect-hero__title)::after,
-  h2:not(.aspect-about__section-title):not(.aspect-doc__section-title):not(.aspect-discount__section-title):not(.aspect-partners__section-title):not(.aspect-contact__card-title):not(.aspect-footer__title):not(.aspect-cta__title):not(.aspect-discount__cta-title):not(.aspect-return__cta-title):not(.aspect-guide__cta-title):not(.aspect-partners__cta-title):not(.asp-rules__cta-title):not(.aspect-grind__cta-title):not(.aspect-faq__cta-title):not(.asp-jrn__sidebar-title):not(.asp-jrn__feed-title):not(.asp-profile__section-title):not(.asp-orders__section-title)::after,
+  h2:not(.aspect-about__section-title):not(.aspect-doc__section-title):not(.aspect-discount__section-title):not(.aspect-partners__section-title):not(.aspect-contact__card-title):not(.aspect-footer__title):not(.aspect-cta__title):not(.aspect-discount__cta-title):not(.aspect-return__cta-title):not(.aspect-guide__cta-title):not(.aspect-partners__cta-title):not(.asp-rules__cta-title):not(.aspect-grind__cta-title):not(.aspect-office__cta-title):not(.aspect-faq__cta-title):not(.asp-jrn__sidebar-title):not(.asp-jrn__feed-title):not(.asp-profile__section-title):not(.asp-orders__section-title)::after,
   h3.aspect-section-title::after,
   .section-heading::after,
   .aspect-catalog-title::after,

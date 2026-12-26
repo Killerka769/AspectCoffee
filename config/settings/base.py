@@ -489,6 +489,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:users_address_changelist"),
                     },
                     {
+                        "title": _("Сохранённые карты"),
+                        "icon": "credit_card",
+                        "link": reverse_lazy("admin:users_savedcard_changelist"),
+                    },
+                    {
                         "title": _("Рассылка email"),
                         "icon": "mail",
                         "link": reverse_lazy("admin:users_emaillog_changelist"),

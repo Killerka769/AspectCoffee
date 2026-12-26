@@ -6,6 +6,7 @@ from apps.catalog.models import (
 )
 from apps.orders.models import Cart, CartItem, Order, OrderItem, PromoCode
 from apps.users.models import User, Address
+from apps.users.name_validation import validate_person_name
 class CategorySerializer(serializers.ModelSerializer):
     children = serializers.SerializerMethodField()
     class Meta:
@@ -105,6 +106,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         if attrs["password"] != attrs.pop("password2"):
             raise serializers.ValidationError({"password": "Пароли не совпадают"})
         return attrs
+    def validate_first_name(self, value):
+        ok, message = validate_person_name(value, "Имя")
+        if not ok:
+            raise serializers.ValidationError(message)
+        return value
+    def validate_last_name(self, value):
+        ok, message = validate_person_name(value, "Фамилия")
+        if not ok:
+            raise serializers.ValidationError(message)
+        return value
     def validate_phone(self, value):
         from apps.users.phone_confirmation import normalize_phone, phone_owner
 
@@ -124,6 +135,16 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "email", "first_name", "last_name", "phone", "avatar", "bonus_points"]
         read_only_fields = ["email", "bonus_points"]
+    def validate_first_name(self, value):
+        ok, message = validate_person_name(value, "Имя")
+        if not ok:
+            raise serializers.ValidationError(message)
+        return value
+    def validate_last_name(self, value):
+        ok, message = validate_person_name(value, "Фамилия")
+        if not ok:
+            raise serializers.ValidationError(message)
+        return value
 class AddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = Address
