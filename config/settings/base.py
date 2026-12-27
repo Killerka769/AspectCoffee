@@ -83,6 +83,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.orders.context_processors.cart_context",
                 "apps.pages.context_processors.site_chrome",
+                "apps.pages.context_processors.promo_banner",
                 "apps.catalog.context_processors.nav_sections",
                 "apps.catalog.context_processors.published_reviews_count",
                 "apps.users.context_processors.phone_countries",

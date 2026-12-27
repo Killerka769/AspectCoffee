@@ -110,3 +110,20 @@ def site_chrome(request):
     except Exception:
         pass
     return ctx
+
+
+def promo_banner(request):
+    """Активный промо-баннер для текущей страницы (по placement)."""
+    banner = None
+    try:
+        from django.db.utils import OperationalError, ProgrammingError
+        from apps.pages.models import PromoBanner
+
+        path = request.path or "/"
+        for b in PromoBanner.objects.filter(is_active=True).order_by("order"):
+            if b.is_visible() and b.shows_on(path):
+                banner = b
+                break
+    except (OperationalError, ProgrammingError):
+        pass
+    return {"promo_banner": banner}

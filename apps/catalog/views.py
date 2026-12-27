@@ -405,19 +405,8 @@ def index(request):
     except Exception:
         pass
 
-    promo_banner = None
-    try:
-        from apps.pages.models import PromoBanner
-        promo_banner = next(
-            (b for b in PromoBanner.objects.filter(is_active=True).order_by("order") if b.is_visible()),
-            None,
-        )
-    except Exception:
-        pass
-
     context = {
         "week_specials": week_specials,
-        "promo_banner": promo_banner,
         "new_arrivals": new_arrivals,
         "popular": popular,
         "top_categories": top_categories,

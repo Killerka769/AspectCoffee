@@ -987,42 +987,7 @@ html body a.aspect-home-journal__title:hover {
     </div>
   </section>
 
-  {% if promo_banner %}
-  <style>
-    .aspect-promo { background: linear-gradient(155deg, #2A4A34 0%, #101c14 78%); color: #fff; padding: 52px 0; }
-    .aspect-promo__inner { width: min(1340px, calc(100% - 32px)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 44px; align-items: center; }
-    .aspect-promo__title { margin: 0 0 16px; color: #fff !important; -webkit-text-fill-color: #fff !important; font-size: clamp(26px, 3.4vw, 42px); line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; }
-    .aspect-promo__subtitle { margin: 0 0 26px; color: rgba(255,255,255,.84); font-size: 16px; line-height: 1.6; max-width: 620px; }
-    .aspect-promo__cta { display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; background: #fff; color: #101c14; border-radius: 999px; font-weight: 700; text-decoration: none; transition: transform .2s ease, opacity .2s ease; }
-    .aspect-promo__cta:hover { transform: translateY(-2px); opacity: .9; color: #101c14; }
-    .aspect-promo__note { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,.55); max-width: 620px; }
-    .aspect-promo__media { display: flex; justify-content: center; }
-    .aspect-promo__media img { width: 100%; max-width: 300px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 18px; background: #0c1710; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 24px 60px rgba(0,0,0,.4); }
-    @media (max-width: 767px) {
-      .aspect-promo { padding: 40px 0; }
-      .aspect-promo__inner { grid-template-columns: 1fr; gap: 26px; }
-      .aspect-promo__media { order: -1; }
-      .aspect-promo__media img { max-width: 210px; }
-    }
-  </style>
-  <section class="aspect-promo" aria-label="Промо-баннер">
-    <div class="aspect-promo__inner">
-      <div class="aspect-promo__body">
-        <h2 class="aspect-promo__title">{{ promo_banner.title }}</h2>
-        {% if promo_banner.subtitle %}<p class="aspect-promo__subtitle">{{ promo_banner.subtitle|linebreaksbr }}</p>{% endif %}
-        {% if promo_banner.button_url %}
-          <a class="aspect-promo__cta" href="{{ promo_banner.button_url }}" target="_blank" rel="noopener noreferrer">{{ promo_banner.button_text|default:"Участвовать" }}</a>
-          <p class="aspect-promo__note">*Instagram принадлежит компании Meta, признанной экстремистской организацией в РФ</p>
-        {% endif %}
-      </div>
-      {% if promo_banner.image %}
-      <div class="aspect-promo__media">
-        <img src="{{ promo_banner.image.url }}" alt="{{ promo_banner.title }}" loading="lazy">
-      </div>
-      {% endif %}
-    </div>
-  </section>
-  {% endif %}
+  {% include "pages/_promo_banner.html" %}
 
   {# ===== MARQUEE ===== #}
   <div class="aspect-marquee" aria-hidden="true">

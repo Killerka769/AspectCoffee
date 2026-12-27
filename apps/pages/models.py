@@ -439,6 +439,17 @@ class PageBanner(models.Model):
 class PromoBanner(models.Model):
     """Управляемый промо-баннер на главной (например, розыгрыш в соцсетях)."""
 
+    PLACEMENT_HOME = "home"
+    PLACEMENT_CATALOG = "catalog"
+    PLACEMENT_BLOG = "blog"
+    PLACEMENT_ALL = "all"
+    PLACEMENT_CHOICES = [
+        (PLACEMENT_HOME, _("Главная")),
+        (PLACEMENT_CATALOG, _("Каталог")),
+        (PLACEMENT_BLOG, _("Журнал")),
+        (PLACEMENT_ALL, _("Все страницы")),
+    ]
+
     title = models.CharField(_("Заголовок"), max_length=255)
     subtitle = models.TextField(_("Подзаголовок / условия"), blank=True)
     button_text = models.CharField(_("Текст кнопки"), max_length=120, blank=True, default="Участвовать")
@@ -452,6 +463,7 @@ class PromoBanner(models.Model):
     )
     is_active = models.BooleanField(_("Активен"), default=True, db_index=True)
     ends_at = models.DateTimeField(_("Скрыть после"), null=True, blank=True, help_text=_("Баннер автоматически скроется после этой даты."))
+    placement = models.CharField(_("Показывать на"), max_length=16, choices=PLACEMENT_CHOICES, default=PLACEMENT_HOME, db_index=True)
     order = models.PositiveIntegerField(_("Порядок"), default=0)
     created_at = models.DateTimeField(_("Создан"), auto_now_add=True)
 
@@ -472,6 +484,19 @@ class PromoBanner(models.Model):
             if timezone.now() >= self.ends_at:
                 return False
         return True
+
+    def shows_on(self, path):
+        """Соответствует ли баннер заданной странице (по placement)."""
+        path = (path or "/").rstrip("/") or "/"
+        if self.placement == self.PLACEMENT_ALL:
+            return True
+        if self.placement == self.PLACEMENT_HOME:
+            return path == "/"
+        if self.placement == self.PLACEMENT_CATALOG:
+            return path.startswith(("/catalog", "/coffee", "/product", "/tea", "/accessories", "/chocolate", "/giftbox"))
+        if self.placement == self.PLACEMENT_BLOG:
+            return path.startswith("/blog")
+        return False
 
 
 class ReviewComment(models.Model):
