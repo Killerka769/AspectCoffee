@@ -680,12 +680,16 @@ def reviews_create(request):
     if errors:
         return JsonResponse({"success": False, "errors": errors})
 
-    default_product = Product.objects.order_by("id").first()
-    if not default_product:
-        return JsonResponse({"success": False, "errors": {"general": "Нет товаров"}})
+    product = None
+    product_id = request.POST.get("product_id")
+    if product_id:
+        try:
+            product = Product.objects.get(pk=int(product_id), is_active=True)
+        except (Product.DoesNotExist, ValueError, TypeError):
+            product = None
 
     review = Review.objects.create(
-        product=default_product,
+        product=product,
         user=request.user,
         rating=rating,
         delivery_rating=delivery_rating,

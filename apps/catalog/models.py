@@ -467,7 +467,8 @@ class Review(models.Model):
     ]
 
     product = models.ForeignKey(
-        Product, on_delete=models.CASCADE,
+        Product, on_delete=models.SET_NULL,
+        null=True, blank=True,
         related_name="reviews", verbose_name="Товар",
     )
     user = models.ForeignKey(
@@ -508,7 +509,9 @@ class Review(models.Model):
         indexes = [models.Index(fields=["product", "is_approved"])]
 
     def __str__(self):
-        return f"Отзыв на {self.product.name} ({self.rating}★)"
+        if self.product_id:
+            return f"Отзыв на {self.product.name} ({self.rating}★)"
+        return f"Отзыв о магазине ({self.rating}★)"
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None

@@ -672,6 +672,10 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
   .aspect-sidebar { width: 100%; }
   .aspect-tabs { align-items: stretch; }
   .aspect-tabs__sort { margin-left: 0 !important; width: 100%; }
+  /* Сортировка: список раскрывается вправо от кнопки и не обрезается слева */
+  .aspect-sort-details { width: 100%; }
+  .aspect-sort-details > summary { width: 100%; justify-content: space-between; }
+  .aspect-sort-menu { right: 0; left: auto; max-width: calc(100vw - 24px); }
   .aspect-card__footer { flex-wrap: wrap; align-items: flex-start; }
   /* Реальная сетка каталога — #product-grid (а не .aspect-products).
      На телефонах жёстко одна колонка и ячейки на всю ширину, чтобы
@@ -1338,6 +1342,67 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
   color: #fff;
 }
 .aspect-card__action.is-active:hover { background: #1E3626; }
+
+/* ==========================================================
+   МОБИЛЬНЫЕ UX-ФИКСЫ КАРТОЧКИ (< 768px)
+   ========================================================== */
+.aspect-sidebar-apply { display: none; }
+
+@media (max-width: 767px) {
+  /* 3. Шапка карточки: резерв места под абсолютную колонку действий
+        (избранное / сравнение / заметка), чтобы рейтинг и счётчик
+        отзывов не налезали на иконки и не обрезались. */
+  .aspect-card__head { padding-right: 48px; }
+
+  /* 4. Компактное фото: фиксированная высота без лишних отступов,
+        изображение крупнее и по центру. */
+  html body .aspect-card__media {
+    height: 200px !important;
+    min-height: 0 !important;
+    max-height: 200px !important;
+    aspect-ratio: auto !important;
+    padding: 8px 12px !important;
+    margin-bottom: 12px !important;
+  }
+  html body .aspect-card__media-link {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    aspect-ratio: auto !important;
+  }
+  html body .aspect-card__media-link img {
+    width: auto !important;
+    height: auto !important;
+    max-width: 85% !important;
+    max-height: 185px !important;
+    object-fit: contain !important;
+    transform: none !important;
+  }
+  html body .aspect-card:hover .aspect-card__media-link img {
+    transform: scale(1.05) !important;
+  }
+
+  /* Кнопка применения в мобильном drawer */
+  .aspect-sidebar-apply {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #2A4A34;
+    color: #FFFFFF;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+}
 </style>
 {% endblock %}
 
@@ -1679,6 +1744,9 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
           {% endif %}
         </div>
         {% endif %}
+
+        {# Кнопка применения — закрывает мобильный drawer фильтров #}
+        <button type="button" class="aspect-sidebar-apply" id="mobile-filter-apply">Показать товары</button>
       </aside>
 
       {# ---------- ТОВАРЫ ---------- #}
@@ -1760,14 +1828,17 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
   var backdrop = null;
   var sidebarOriginalParent = null;
   var sidebarOriginalNext = null;
+  var sidebarOpen = false;
 
   function getSidebar() { return document.getElementById('sidebar-filters'); }
   function getBtn() { return document.getElementById('mobile-filter-btn'); }
+  function isMobile() { return window.innerWidth < 768; }
 
   function openSidebar() {
     var sidebar = getSidebar();
     var btn = getBtn();
     if (!sidebar) return;
+    sidebarOpen = true;
     /* Поднимаем панель в document.body: так фиксированный drawer не окажется
        внутри .body-wrap/main с overflow/transform/z-index, которые иначе
        создают локальный stacking context и прячут панель за подложкой. */
@@ -1792,6 +1863,7 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
   function closeSidebar() {
     var sidebar = getSidebar();
     var btn = getBtn();
+    sidebarOpen = false;
     if (sidebar) {
       sidebar.classList.remove('is-open');
       if (sidebar.parentNode === document.body && sidebarOriginalParent) {
@@ -1802,6 +1874,8 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
         }
       }
     }
+    sidebarOriginalParent = null;
+    sidebarOriginalNext = null;
     if (btn) btn.setAttribute('aria-expanded','false');
     if (backdrop) { backdrop.remove(); backdrop = null; }
     document.documentElement.classList.remove('aspect-filter-scroll-lock');
@@ -1819,20 +1893,33 @@ html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.0
       else openSidebar();
     } else if (target.closest('#mobile-filter-close')) {
       closeSidebar();
+    } else if (target.closest('#mobile-filter-apply')) {
+      closeSidebar();
     }
   });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSidebar(); });
   window.addEventListener('resize', function() {
     if (window.innerWidth > 767) closeSidebar();
   });
+  /* Фильтр/сортировка перерисовывают #catalog-main через htmx. Панель при этом
+     не закрываем: перед свапом убираем старую (перенесённую в body) панель, а
+     после перерисовки поднимаем новую, сохраняя выбор и открытое состояние. */
   document.body.addEventListener('htmx:beforeSwap', function(e) {
-    if (e.detail && e.detail.target && e.detail.target.id === 'catalog-main') closeSidebar();
-  });
-  document.body.addEventListener('htmx:afterSettle', function(e) {
-    if (e.detail && e.detail.target && e.detail.target.id === 'catalog-main') {
-      /* Каталог перерисован — прежний родитель сайдбара больше не актуален. */
+    if (!(e.detail && e.detail.target && e.detail.target.id === 'catalog-main')) return;
+    if (!sidebarOpen) return;
+    var old = getSidebar();
+    if (old && old.parentNode === document.body) {
+      old.remove();
       sidebarOriginalParent = null;
       sidebarOriginalNext = null;
+    }
+  });
+  document.body.addEventListener('htmx:afterSettle', function(e) {
+    if (!(e.detail && e.detail.target && e.detail.target.id === 'catalog-main')) return;
+    if (sidebarOpen && isMobile()) {
+      sidebarOriginalParent = null;
+      sidebarOriginalNext = null;
+      openSidebar();
     }
   });
 })();

@@ -56,12 +56,24 @@ class CheckoutService:
                 resolved_order_user.city = data.get("city")
             resolved_order_user.save()
 
-        try:
-            delivery_cost = Decimal(str(data.get("cdek_delivery_cost", 0) or 0))
-        except (InvalidOperation, TypeError, ValueError):
-            raise ValueError("Не удалось определить стоимость доставки")
-        if delivery_cost < 0:
-            raise ValueError("Некорректная стоимость доставки")
+        # Стоимость доставки определяется только на сервере и не берётся из POST.
+        # Самовывоз и собственный курьер — бесплатны (фиксированно); для СДЭК
+        # стоимость уже пересчитана в views.py через CDEK API, здесь она лишь
+        # валидируется как неотрицательное число.
+        delivery_type = data.get("delivery_type")
+        if delivery_type == Order.DELIVERY_PICKUP:
+            delivery_cost = Decimal("0")
+        elif delivery_type == Order.DELIVERY_COURIER:
+            delivery_cost = Decimal("0")
+        elif delivery_type in (Order.DELIVERY_CDEK_PVZ, Order.DELIVERY_CDEK_DOOR):
+            try:
+                delivery_cost = Decimal(str(data.get("cdek_delivery_cost") or "0"))
+            except (InvalidOperation, TypeError, ValueError):
+                raise ValueError("Не удалось определить стоимость доставки")
+            if delivery_cost < 0:
+                raise ValueError("Некорректная стоимость доставки")
+        else:
+            raise ValueError("Неизвестный способ доставки")
         order_total = cart.total + delivery_cost
 
         # Handle Internal Payment
@@ -77,10 +89,10 @@ class CheckoutService:
             payment_user.save(update_fields=["balance"])
             self.user.balance = payment_user.balance
 
-            # Create transaction record
+            # Create transaction record (с точностью до копеек)
             BonusTransaction.objects.create(
                 user=payment_user,
-                amount=-int(order_total),
+                amount=-order_total,
                 type=BonusTransaction.TYPE_SPEND,
                 description=f"Оплата заказа"
             )

@@ -9,13 +9,21 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "data" / "db.sqlite3",
-        "OPTIONS": {"timeout": 20},
+        "OPTIONS": {
+            "timeout": 20,
+            # WAL снижает блокировки при конкурентных записях из нескольких
+            # gunicorn workers и Celery. Режим WAL сохраняется в самом файле БД.
+            "init_command": (
+                "PRAGMA journal_mode=WAL; "
+                "PRAGMA synchronous=NORMAL;"
+            ),
+        },
     }
 }
 ALLOWED_HOSTS = [
     "aspectcoffee.ru",
     "www.aspectcoffee.ru",
-    "45.155.52.48",
+    "77.105.147.225",
     "localhost",
     "127.0.0.1",
 ]

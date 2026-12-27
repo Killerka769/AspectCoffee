@@ -207,7 +207,7 @@ class User(AbstractUser):
         expired = self.bonus_transactions.filter(
             type=BonusTransaction.TYPE_EXPIRE,
         ).aggregate(t=models.Sum("amount"))["t"] or 0
-        return max(earned - spent - expired, 0)
+        return int(max(earned - spent - expired, 0))
 
     def earn_bonus(self, points, order=None, description=""):
         from django.utils import timezone
@@ -316,7 +316,7 @@ class BonusTransaction(models.Model):
     ]
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="bonus_transactions", verbose_name="Пользователь")
     type = models.CharField("Тип", max_length=10, choices=TYPE_CHOICES)
-    amount = models.IntegerField("Количество баллов")
+    amount = models.DecimalField("Сумма", max_digits=12, decimal_places=2)
     order = models.ForeignKey("orders.Order", on_delete=models.SET_NULL, null=True, blank=True, related_name="bonus_transactions", verbose_name="Заказ")
     description = models.CharField("Описание", max_length=255, blank=True)
     created_at = models.DateTimeField("Дата", auto_now_add=True)
