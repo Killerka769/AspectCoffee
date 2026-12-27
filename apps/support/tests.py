@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.test import TestCase
 
 from apps.orders.models import Order
@@ -9,6 +10,7 @@ from apps.users.models import User
 
 class SupportApiTests(TestCase):
     def setUp(self):
+        cache.clear()
         FaqBotItem.objects.create(
             question="Как работает доставка СДЭК?", keywords="сдэк, доставка",
             answer="Отправляем через СДЭК.", is_featured=True, order=0,

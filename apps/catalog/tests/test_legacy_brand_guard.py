@@ -77,5 +77,5 @@ class LegacyBrandGuardTests(SimpleTestCase):
 
     def test_production_image_uses_aspectcoffee_name(self):
         compose = (PROJECT_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
-        self.assertIn("image: aspectcoffee-web", compose)
+        self.assertIn("image: aspectcoffee-site", compose)
         self.assertNotIn(LEGACY_ASCII, compose.casefold())
