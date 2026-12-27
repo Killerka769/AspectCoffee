@@ -531,6 +531,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:pages_pagebanner_changelist"),
                     },
                     {
+                        "title": _("Промо-баннеры"),
+                        "icon": "campaign",
+                        "link": reverse_lazy("admin:pages_promobanner_changelist"),
+                    },
+                    {
                         "title": _("Всплывающие окна"),
                         "icon": "campaign",
                         "link": reverse_lazy("admin:pages_popupmessage_changelist"),

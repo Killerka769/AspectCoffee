@@ -4,8 +4,20 @@ from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from .models import (
     CommunityPost, CommunityPostComment,
-    CommunityPostLike, Inquiry, MediaFile, PageBanner, PopupMessage, Reel, ReviewComment, LegalDocument,
+    CommunityPostLike, Inquiry, MediaFile, PageBanner, PopupMessage, PromoBanner, Reel, ReviewComment, LegalDocument,
 )
+
+
+@admin.register(PromoBanner)
+class PromoBannerAdmin(ModelAdmin):
+    list_display = ("title", "is_active", "ends_at", "order", "created_at")
+    list_editable = ("is_active", "order")
+    list_filter = ("is_active",)
+    search_fields = ("title", "subtitle")
+    fieldsets = (
+        ("Содержимое", {"fields": ("title", "subtitle", "button_text", "button_url", "image")}),
+        ("Показ", {"fields": ("is_active", "ends_at", "order"), "description": "Баннер автоматически скрывается после даты «Скрыть после»."}),
+    )
 
 
 @admin.register(Inquiry)

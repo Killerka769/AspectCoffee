@@ -436,6 +436,44 @@ class PageBanner(models.Model):
         return self.title
 
 
+class PromoBanner(models.Model):
+    """Управляемый промо-баннер на главной (например, розыгрыш в соцсетях)."""
+
+    title = models.CharField(_("Заголовок"), max_length=255)
+    subtitle = models.TextField(_("Подзаголовок / условия"), blank=True)
+    button_text = models.CharField(_("Текст кнопки"), max_length=120, blank=True, default="Участвовать")
+    button_url = models.URLField(_("Ссылка кнопки"), blank=True)
+    image = models.ImageField(
+        _("Изображение"),
+        upload_to="promo_banners/",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "webp"])],
+    )
+    is_active = models.BooleanField(_("Активен"), default=True, db_index=True)
+    ends_at = models.DateTimeField(_("Скрыть после"), null=True, blank=True, help_text=_("Баннер автоматически скроется после этой даты."))
+    order = models.PositiveIntegerField(_("Порядок"), default=0)
+    created_at = models.DateTimeField(_("Создан"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("Промо-баннер")
+        verbose_name_plural = _("Промо-баннеры")
+        ordering = ["order", "-created_at"]
+
+    def __str__(self):
+        return self.title
+
+    def is_visible(self):
+        """Виден ли баннер сейчас (активен и срок не истёк)."""
+        if not self.is_active:
+            return False
+        if self.ends_at:
+            from django.utils import timezone
+            if timezone.now() >= self.ends_at:
+                return False
+        return True
+
+
 class ReviewComment(models.Model):
     review = models.ForeignKey("catalog.Review", on_delete=models.CASCADE, related_name="public_comments", verbose_name=_("Отзыв"))
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="review_comments", verbose_name=_("Пользователь"))
