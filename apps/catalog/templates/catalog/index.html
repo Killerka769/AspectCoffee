@@ -626,11 +626,26 @@ html body a.aspect-home-journal__title:hover {
   gap: 8px;
 }
 .aspect-review__foot strong { color: #000; font-weight: 700; }
+.aspect-reviews__empty {
+  background: #fff;
+  border: 1px solid #E5E8E5;
+  border-radius: 22px;
+  padding: 48px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.aspect-reviews__empty-title { margin: 0; font-size: 22px; font-weight: 800; color: #163020; font-family: "Roboto Condensed", Arial, sans-serif; }
+.aspect-reviews__empty-text { margin: 0; font-size: 15px; color: rgba(22,48,32,.6); max-width: 460px; }
+.aspect-reviews__empty-btn { margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; padding: 13px 24px; background: #2A4A34; color: #fff; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; transition: background .2s ease; }
+.aspect-reviews__empty-btn:hover { background: #1E3626; }
 
 /* ---------- CTA ---------- */
 .aspect-cta {
-  width: min(1440px, calc(100% - 32px));
-  margin: 80px auto;
+  width: min(1340px, calc(100% - 32px));
+  margin: 80px auto 96px;
   background: #000;
   color: #fff;
   border-radius: 8px;
@@ -1166,6 +1181,7 @@ html body a.aspect-home-journal__title:hover {
         </a>
       </div>
 
+      {% if reviews_count > 0 %}
       <div class="aspect-reviews__grid">
         <div class="aspect-reviews__metric aspect-reviews__metric--big">
           <span class="aspect-reviews__num">{{ reviews_count }}</span>
@@ -1212,10 +1228,15 @@ html body a.aspect-home-journal__title:hover {
           </div>
           {% endif %}
         </article>
-        {% empty %}
-        <div style="grid-column: 1/-1; padding:32px; text-align:center; color:rgba(0,0,0,.45)">Пока нет отзывов</div>
         {% endfor %}
       </div>
+      {% else %}
+      <div class="aspect-reviews__empty">
+        <p class="aspect-reviews__empty-title">Отзывов пока нет</p>
+        <p class="aspect-reviews__empty-text">Станьте первым покупателем, который поделится впечатлениями о кофе, доставке и сервисе.</p>
+        <a class="aspect-reviews__empty-btn" href="{% url 'pages:reviews' %}">Написать отзыв</a>
+      </div>
+      {% endif %}
     </div>
   </section>
 

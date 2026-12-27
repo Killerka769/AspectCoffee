@@ -31,6 +31,12 @@
     {% if result %}
     <section class="aspect-track__result">
       <div class="aspect-track__card">
+        {% if order %}
+        <div class="aspect-track__order">
+          <h2 class="aspect-track__order-title">Заказ №{{ order.pk }} от {{ order.created_at|date:"d.m.Y" }}</h2>
+          <span class="aspect-track__badge aspect-track__badge--{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+        </div>
+        {% endif %}
         <div class="aspect-track__card-head">
           <div>
             <p class="aspect-track__carrier">{{ result.carrier_label|default:"—" }}</p>
@@ -40,9 +46,6 @@
             </p>
             {% endif %}
           </div>
-          {% if result.tracking_url %}
-          <a class="aspect-track__external" href="{{ result.tracking_url }}" target="_blank" rel="noopener noreferrer">Проверить на сайте перевозчика →</a>
-          {% endif %}
         </div>
 
         <div class="aspect-track__progress">
@@ -65,6 +68,10 @@
           {% endfor %}
         </div>
         {% endif %}
+
+        {% if result.tracking_url %}
+        <a class="aspect-track__external" href="{{ result.tracking_url }}" target="_blank" rel="noopener noreferrer">Проверить на сайте перевозчика →</a>
+        {% endif %}
       </div>
     </section>
     {% endif %}
@@ -79,7 +86,7 @@
 .aspect-track__group label { display: block; margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(22,48,32,.55); font-weight: 700; }
 .aspect-track__group input { width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid rgba(22,48,32,.2); border-radius: 12px; font-size: 15px; color: #000; outline: none; transition: border-color .2s ease, box-shadow .2s ease; }
 .aspect-track__group input:focus { border-color: #2A4A34; box-shadow: 0 0 0 3px rgba(42,74,52,.12); }
-.aspect-track__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aspect-track__row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .aspect-track__or { text-align: center; color: rgba(22,48,32,.4); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
 .aspect-track__submit { justify-self: start; padding: 13px 26px; background: #2A4A34; color: #fff; border: 0; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; transition: background .2s ease; }
 .aspect-track__submit:hover { background: #1E3626; }
@@ -91,8 +98,14 @@
 .aspect-track__num { margin: 0; font-size: 15px; color: #163020; }
 .aspect-track__copy { margin-left: 10px; padding: 4px 10px; border: 1px solid rgba(22,48,32,.25); background: #fff; border-radius: 8px; font-size: 12px; cursor: pointer; color: #163020; }
 .aspect-track__copy:hover { background: #E8EEE8; }
-.aspect-track__external { padding: 12px 18px; background: #2A4A34; color: #fff; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.aspect-track__external { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 20px; padding: 14px 20px; background: #2A4A34; color: #fff; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; white-space: nowrap; box-sizing: border-box; transition: background .2s ease; }
 .aspect-track__external:hover { background: #1E3626; }
+.aspect-track__order { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #F0F0F0; }
+.aspect-track__order-title { margin: 0; font-size: 20px; font-weight: 800; color: #163020; font-family: "Roboto Condensed", Arial, sans-serif; }
+.aspect-track__badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.aspect-track__badge--paid { background: #E8EEE8; color: #16a34a; }
+.aspect-track__badge--pending { background: #FDF3E3; color: #ca8a04; }
+.aspect-track__badge--refunded { background: #F0F2F0; color: rgba(22,48,32,.55); }
 .aspect-track__progress { display: flex; flex-direction: column; margin-bottom: 22px; }
 .aspect-track__stage { display: flex; align-items: center; gap: 12px; padding: 10px 0; position: relative; }
 .aspect-track__stage:not(:last-child)::before { content: ""; position: absolute; left: 7px; top: 30px; bottom: -6px; width: 2px; background: #E5E8E5; }

@@ -347,7 +347,7 @@ def index(request):
     reviews_count = Review.objects.filter(is_approved=True).count()
     rating_avg = Review.objects.filter(is_approved=True).aggregate(
         avg=Avg("rating")
-    )["avg"] or 4.9
+    )["avg"] or 0
 
     def _trim_for_full_rows(products, specials_count, cols=4):
         products = list(products)
@@ -395,7 +395,7 @@ def index(request):
             .select_related("category")[:4]
         )
 
-    delivery_rating_avg = 4.7
+    delivery_rating_avg = 0
     try:
         dr = Review.objects.filter(is_approved=True).exclude(delivery_rating__isnull=True).aggregate(
             avg=Avg("delivery_rating")
