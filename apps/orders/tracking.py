@@ -1,5 +1,6 @@
 """Сервисный слой отслеживания заказов и посылок."""
 from django.core.cache import cache
+from django.db.models import Q
 
 from apps.orders.models import Order
 
@@ -53,6 +54,34 @@ def get_tracking_url(carrier, tracking_number):
     if carrier == CARRIER_POCHTA:
         return f"https://www.pochta.ru/tracking#{tracking_number}"
     return ""
+
+
+def find_order(tracking_number="", order_number="", contact=""):
+    """Найти заказ по трек-номеру или по номеру заказа + контакту."""
+    tracking_number = (tracking_number or "").strip()
+    order_number = (order_number or "").strip()
+    contact = (contact or "").strip()
+
+    if tracking_number:
+        return Order.objects.filter(
+            Q(tracking_number=tracking_number) | Q(cdek_track_number=tracking_number)
+        ).first()
+
+    if order_number and contact:
+        try:
+            pk = int(order_number)
+        except (TypeError, ValueError):
+            return None
+        qs = Order.objects.filter(pk=pk)
+        if "@" in contact:
+            return qs.filter(contact_email__iexact=contact).first()
+        digits = "".join(ch for ch in contact if ch.isdigit())
+        if digits:
+            for o in qs:
+                phone = "".join(ch for ch in (o.contact_phone or "") if ch.isdigit())
+                if phone.endswith(digits[-10:]):
+                    return o
+    return None
 
 
 def _order_stage_level(order):

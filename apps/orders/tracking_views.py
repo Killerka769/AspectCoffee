@@ -1,12 +1,6 @@
-from django.db.models import Q
 from django.shortcuts import render
 
-from apps.orders.models import Order
-from apps.orders.tracking import get_order_tracking_info
-
-
-def _phone_digits(value):
-    return "".join(ch for ch in (value or "") if ch.isdigit())
+from apps.orders.tracking import find_order, get_order_tracking_info
 
 
 def track_order(request):
@@ -18,30 +12,13 @@ def track_order(request):
     contact = (request.GET.get("contact") or "").strip()
 
     if tracking_number:
-        order = Order.objects.filter(
-            Q(tracking_number=tracking_number) | Q(cdek_track_number=tracking_number)
-        ).first()
+        order = find_order(tracking_number=tracking_number)
         if order:
             result = get_order_tracking_info(order)
         else:
             error = "Заказ по этому трек-номеру не найден."
     elif order_number and contact:
-        try:
-            pk = int(order_number)
-        except (TypeError, ValueError):
-            pk = None
-        order = None
-        if pk:
-            qs = Order.objects.filter(pk=pk)
-            if "@" in contact:
-                order = qs.filter(contact_email__iexact=contact).first()
-            else:
-                digits = _phone_digits(contact)
-                if digits:
-                    for o in qs:
-                        if _phone_digits(o.contact_phone).endswith(digits[-10:]):
-                            order = o
-                            break
+        order = find_order(order_number=order_number, contact=contact)
         if order:
             result = get_order_tracking_info(order)
         else:

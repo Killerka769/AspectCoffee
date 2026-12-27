@@ -51,6 +51,7 @@ LOCAL_APPS = [
     "apps.warehouse",
     "apps.pages",
     "apps.blog",
+    "apps.support",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
@@ -560,6 +561,23 @@ UNFOLD = {
                         "title": _("Комментарии к отзывам"),
                         "icon": "reviews",
                         "link": reverse_lazy("admin:pages_reviewcomment_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Поддержка"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Вопросы FAQ-бота"),
+                        "icon": "question_answer",
+                        "link": reverse_lazy("admin:support_faqbotitem_changelist"),
+                    },
+                    {
+                        "title": _("Обращения в поддержку"),
+                        "icon": "contact_support",
+                        "link": reverse_lazy("admin:support_supportrequest_changelist"),
                     },
                 ],
             },

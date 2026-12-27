@@ -94,6 +94,7 @@ urlpatterns += [
     path("api/v1/", include("apps.api.urls")),
     path("api/v1/", include("apps.payments.urls")),
     path("api/cdek/", include("apps.delivery.urls", namespace="delivery")),
+    path("api/support/", include("apps.support.urls")),
     path("warehouse/", include("apps.warehouse.urls", namespace="warehouse")),
 ]
 urlpatterns += [

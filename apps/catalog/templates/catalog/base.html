@@ -848,5 +848,163 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 <script src="{% static 'js/aspect-cinematic.js' %}?v=20261226-1" defer></script>
 {% block extra_js %}{% endblock %}
 {% include "pages/_popup.html" %}
+
+<div x-data="supportWidget()" x-cloak>
+  <button class="sup-fab" @click="open = !open" :aria-expanded="open.toString()" aria-label="Помощник Aspect">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H5l-1 3 3-1a8 8 0 1 1 14-10z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+  </button>
+
+  <div class="sup-window" x-show="open" x-transition @click.outside="open = false">
+    <div class="sup-window__head">
+      <div>
+        <p class="sup-window__title">Помощник Aspect</p>
+        <p class="sup-window__sub">Бот-помощник • Поддержка Пн–Пт 9:00–18:00 МСК</p>
+      </div>
+      <button class="sup-window__close" @click="open = false" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="sup-window__body">
+      <div class="sup-messages" x-ref="msgs">
+        <div class="sup-msg sup-msg--bot">Привет! Я помогу с заказом, доставкой и оплатой. Выберите вопрос или напишите свой.</div>
+        <template x-for="m in messages" :key="m.id">
+          <div class="sup-msg" :class="'sup-msg--' + m.role">
+            <div x-text="m.text"></div>
+            <template x-if="m.button_url"><a class="sup-msg__btn" :href="m.button_url"><span x-text="m.button_text"></span></a></template>
+            <template x-if="m.tracking">
+              <div class="sup-track">
+                <p class="sup-track__status"><span x-text="m.tracking.carrier_label"></span> · <span x-text="m.tracking.current_stage"></span></p>
+                <template x-if="m.tracking.tracking_number"><p class="sup-track__num">Трек: <span x-text="m.tracking.tracking_number"></span></p></template>
+                <template x-if="m.tracking.tracking_url"><a class="sup-msg__btn" :href="m.tracking.tracking_url" target="_blank" rel="noopener">На сайте перевозчика →</a></template>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <div class="sup-quick">
+        <template x-for="q in featured" :key="q.id"><button class="sup-quick__btn" @click="askQuestion(q)"><span x-text="q.question"></span></button></template>
+      </div>
+
+      <div class="sup-track-form" x-show="mode === 'track'">
+        <input x-model="trackNumber" placeholder="Трек-номер">
+        <div class="sup-or">или</div>
+        <input x-model="orderNumber" placeholder="Номер заказа">
+        <input x-model="contact" placeholder="Телефон или email">
+        <button class="sup-form__btn" @click="checkOrder()">Проверить заказ</button>
+      </div>
+
+      <div class="sup-ticket-form" x-show="mode === 'ticket'">
+        <input x-model="ticketName" placeholder="Ваше имя">
+        <input x-model="ticketContact" placeholder="Телефон, email или Telegram">
+        <input x-model="ticketOrder" placeholder="Номер заказа (необязательно)">
+        <textarea x-model="ticketMessage" placeholder="Опишите вопрос…" rows="3"></textarea>
+        <input type="text" name="website" x-model="website" style="display:none" tabindex="-1" autocomplete="off">
+        <button class="sup-form__btn" @click="sendTicket()">Отправить обращение</button>
+      </div>
+
+      <div class="sup-contact-menu" x-show="contactMenu">
+        <a href="https://t.me/aspect_coffee" target="_blank" rel="noopener">Telegram</a>
+        <a :href="whatsappUrl" target="_blank" rel="noopener">WhatsApp</a>
+        <button @click="contactMenu = false; mode = 'ticket'">Отправить обращение</button>
+      </div>
+
+      <div class="sup-input">
+        <input x-model="search" @keydown.enter="searchFaq()" placeholder="Напишите вопрос…">
+        <button @click="searchFaq()" aria-label="Найти">→</button>
+      </div>
+
+      <div class="sup-contact">
+        <button @click="mode = 'track'">Где мой заказ?</button>
+        <button @click="contactMenu = !contactMenu">Связаться с поддержкой</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.sup-fab{position:fixed;right:18px;bottom:22px;z-index:9990;width:56px;height:56px;border-radius:50%;background:#163020;color:#E7E1D2;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.sup-window{position:fixed;right:18px;bottom:88px;z-index:9995;width:min(380px,calc(100vw - 32px));height:min(600px,calc(100dvh - 120px));background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+.sup-window__head{background:#163020;color:#E7E1D2;padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sup-window__title{margin:0;font-weight:800;font-size:16px}
+.sup-window__sub{margin:2px 0 0;font-size:11px;opacity:.72}
+.sup-window__close{background:none;border:0;color:#E7E1D2;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.sup-window__body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sup-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sup-msg{max-width:85%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
+.sup-msg--bot{align-self:flex-start;background:#F0F2F0;color:#163020}
+.sup-msg--user{align-self:flex-end;background:#163020;color:#E7E1D2}
+.sup-msg__btn{display:inline-block;margin-top:8px;padding:8px 12px;background:#163020;color:#E7E1D2;border-radius:8px;text-decoration:none;font-size:13px}
+.sup-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
+.sup-quick__btn{padding:8px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:999px;font-size:13px;cursor:pointer}
+.sup-quick__btn:hover{background:#E7E1D2}
+.sup-track-form,.sup-ticket-form{padding:0 14px 10px;display:flex;flex-direction:column;gap:8px}
+.sup-track-form input,.sup-ticket-form input,.sup-ticket-form textarea{padding:10px 12px;border:1px solid rgba(22,48,32,.22);border-radius:10px;font-size:14px;font-family:inherit;resize:none}
+.sup-or{text-align:center;font-size:11px;color:rgba(22,48,32,.5);text-transform:uppercase}
+.sup-form__btn{padding:10px 14px;background:#163020;color:#E7E1D2;border:0;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.sup-contact-menu{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.sup-contact-menu a,.sup-contact-menu button{padding:8px 12px;border-radius:8px;font-size:13px;text-decoration:none;border:1px solid #163020;cursor:pointer}
+.sup-contact-menu a{background:#163020;color:#E7E1D2}
+.sup-contact-menu button{background:#fff;color:#163020}
+.sup-input{display:flex;gap:8px;padding:10px 14px;border-top:1px solid #F0F0F0}
+.sup-input input{flex:1;padding:10px 12px;border:1px solid rgba(22,48,32,.22);border-radius:10px;font-size:14px}
+.sup-input button{padding:10px 14px;background:#163020;color:#E7E1D2;border:0;border-radius:10px;cursor:pointer}
+.sup-contact{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
+.sup-contact button{padding:8px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:8px;font-size:13px;cursor:pointer}
+.sup-track__status{margin:0 0 4px;font-weight:700;font-size:13px}
+.sup-track__num{margin:0 0 4px;font-size:13px}
+@media (max-width:767px){.sup-fab{bottom:92px}.sup-window{bottom:150px;height:min(560px,calc(100dvh - 170px))}}
+</style>
+
+<script>
+function supportWidget() {
+  return {
+    open: false, mode: 'chat', search: '', featured: [], messages: [],
+    trackNumber: '', orderNumber: '', contact: '',
+    ticketName: '', ticketContact: '', ticketOrder: '', ticketMessage: '', website: '',
+    contactMenu: false,
+    whatsappUrl: 'https://api.whatsapp.com/send?phone=79882919392',
+    init() {
+      fetch('/api/support/faq/').then(r => r.json()).then(d => { this.featured = d.featured || []; }).catch(() => {});
+    },
+    addBot(text, extra) { this.messages.push(Object.assign({ id: Date.now() + Math.random(), role: 'bot', text }, extra || {})); this.scroll(); },
+    addUser(text) { this.messages.push({ id: Date.now() + Math.random(), role: 'user', text }); this.scroll(); },
+    scroll() { this.$nextTick(() => { const el = this.$refs.msgs; if (el) el.scrollTop = el.scrollHeight; }); },
+    askQuestion(q) { this.addUser(q.question); this.addBot(q.answer, { button_text: q.button_text, button_url: q.button_url }); },
+    searchFaq() {
+      const q = this.search.trim();
+      if (!q) return;
+      this.addUser(q);
+      fetch('/api/support/faq/?q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
+        const res = d.results || [];
+        if (res.length) res.forEach(i => this.addBot(i.answer, { button_text: i.button_text, button_url: i.button_url }));
+        else this.addBot('Не нашёл ответ. Уточните вопрос или свяжитесь с поддержкой.');
+      }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
+      this.search = '';
+    },
+    checkOrder() {
+      const p = new URLSearchParams();
+      if (this.trackNumber.trim()) p.set('tracking_number', this.trackNumber.trim());
+      else if (this.orderNumber.trim() && this.contact.trim()) { p.set('order_number', this.orderNumber.trim()); p.set('contact', this.contact.trim()); }
+      else { this.addBot('Введите трек-номер или номер заказа с телефоном/email.'); return; }
+      fetch('/api/support/track/?' + p.toString()).then(r => r.json()).then(d => {
+        if (d.detail) { this.addBot(d.detail); return; }
+        const st = (d.stages || []).filter(s => s.done).pop();
+        this.addBot('Статус заказа: ' + (st ? st.label : '—'), { tracking: d });
+      }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
+    },
+    sendTicket() {
+      const fd = new FormData();
+      fd.set('name', this.ticketName); fd.set('contact', this.ticketContact);
+      fd.set('order_number', this.ticketOrder); fd.set('message', this.ticketMessage);
+      fd.set('website', this.website);
+      fetch('/api/support/ticket/', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
+        if (d.ok) { this.addBot('Спасибо! Обращение отправлено — менеджер свяжется с вами.'); this.mode = 'chat'; this.ticketMessage = ''; }
+        else this.addBot(d.detail || 'Ошибка. Проверьте заполнение полей.');
+      }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
+    },
+  };
+}
+</script>
+
 </body>
 </html>
