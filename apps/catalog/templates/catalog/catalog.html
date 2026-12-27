@@ -647,7 +647,7 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
 
 @media (max-width: 1099px) {
   .aspect-catalog__layout { grid-template-columns: 1fr; gap: 24px; }
-  /* Панель фильтров в потоке страницы: выезжающий drawer на телефоне не был виден. */
+  /* Планшет (768–1099): фильтры обычным блоком над товарами, drawer не нужен. */
   .aspect-sidebar {
     position: relative;
     top: auto;
@@ -673,29 +673,59 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
   .aspect-tabs { align-items: stretch; }
   .aspect-tabs__sort { margin-left: 0 !important; width: 100%; }
   .aspect-card__footer { flex-wrap: wrap; align-items: flex-start; }
+  /* Реальная сетка каталога — #product-grid (а не .aspect-products).
+     На телефонах жёстко одна колонка и ячейки на всю ширину, чтобы
+     theme_update.css / custom.css / mobile_app.css не могли это перебить. */
+  #product-grid.aspect-product-grid,
+  .aspect-product-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .aspect-product-cell { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
 }
 
-/* ---------- МОБИЛЬНЫЙ ФИЛЬТР: свёрнут по умолчанию (< 768px) ---------- */
+/* ---------- МОБИЛЬНЫЙ ФИЛЬТР: выезжающая панель (< 768px) ----------
+   Панель при открытии переносится в document.body (см. extra_js), поэтому
+   здесь все критические свойства зафиксированы !important, чтобы никакой
+   внешний CSS-слой не мог её перекрыть, спрятать или оставить свёрнутой. */
 @media (max-width: 767px) {
   .aspect-catalog__mobile-controls { display: flex; }
   .aspect-sidebar {
-    display: none;
-    position: fixed;
-    top: auto; right: 0; bottom: 0; left: 0;
-    width: 100%;
-    max-height: 85dvh;
-    height: auto;
-    margin: 0;
-    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-    background: #fff;
-    border: 0;
-    border-radius: 24px 24px 0 0;
-    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.14);
-    overflow-y: auto;
-    z-index: 9990;
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    position: fixed !important;
+    top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 85vh !important;
+    max-height: 85dvh !important;
+    margin: 0 !important;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom)) !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 24px 24px 0 0 !important;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.14) !important;
+    overflow-y: auto !important;
+    transform: none !important;
+    z-index: 9990 !important;
   }
-  .aspect-sidebar.is-open { display: block; z-index: 9990 !important; }
-  .aspect-sidebar-backdrop { z-index: 9980 !important; }
+  .aspect-sidebar.is-open {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: fixed !important;
+    top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    max-height: 85vh !important;
+    max-height: 85dvh !important;
+    transform: none !important;
+    z-index: 9990 !important;
+  }
+  .aspect-sidebar-close { display: block !important; }
+  .aspect-sidebar-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.5) !important;
+    z-index: 9980 !important;
+  }
 }
 
 .aspect-sidebar-backdrop {
@@ -1022,6 +1052,27 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
   transition: transform .4s ease;
 }
 .aspect-card:hover .aspect-card__media img { transform: scale(1.06); }
+
+/* --- ФИКС РАЗМЕРА ФОТО В КАРТОЧКЕ ---
+   aspect-stage3.css сбрасывает max-width у .aspect-card__media-link на none
+   (html body .aspect-card__media-link { max-width:none; width:100%; height:100% })
+   и добавляет scale(1.08), а aspect-redesign.css задаёт медиа aspect-ratio:1/1.
+   Из-за этого фото растягивается на всю ширину карточки вместо компактного
+   квадрата 160×160 по центру. Возвращаем задуманный размер. */
+html body .aspect-card__media { aspect-ratio: auto !important; }
+html body .aspect-card__media-link {
+  width: 100% !important;
+  max-width: 160px !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+}
+html body .aspect-card__media-link img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  transform: none !important;
+}
+html body .aspect-card:hover .aspect-card__media-link img { transform: scale(1.06) !important; }
 
 /* ---------- ОПИСАНИЕ ---------- */
 .aspect-card__desc {
@@ -1706,11 +1757,27 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
 <script>
 /* ===== МОБИЛЬНЫЕ ФИЛЬТРЫ ===== */
 (function() {
-  var sidebar = document.getElementById('sidebar-filters');
-  var btn = document.getElementById('mobile-filter-btn');
   var backdrop = null;
+  var sidebarOriginalParent = null;
+  var sidebarOriginalNext = null;
+
+  function getSidebar() { return document.getElementById('sidebar-filters'); }
+  function getBtn() { return document.getElementById('mobile-filter-btn'); }
+
   function openSidebar() {
+    var sidebar = getSidebar();
+    var btn = getBtn();
     if (!sidebar) return;
+    /* Поднимаем панель в document.body: так фиксированный drawer не окажется
+       внутри .body-wrap/main с overflow/transform/z-index, которые иначе
+       создают локальный stacking context и прячут панель за подложкой. */
+    if (sidebar.parentNode !== document.body) {
+      if (!sidebarOriginalParent) {
+        sidebarOriginalParent = sidebar.parentNode;
+        sidebarOriginalNext = sidebar.nextSibling;
+      }
+      document.body.appendChild(sidebar);
+    }
     sidebar.classList.add('is-open');
     if (btn) btn.setAttribute('aria-expanded','true');
     if (!backdrop) {
@@ -1723,25 +1790,50 @@ html.aspect-filter-scroll-lock,body.aspect-filter-scroll-lock{overflow:hidden!im
     document.body.classList.add('aspect-filter-scroll-lock');
   }
   function closeSidebar() {
-    if (!sidebar) return;
-    sidebar.classList.remove('is-open');
+    var sidebar = getSidebar();
+    var btn = getBtn();
+    if (sidebar) {
+      sidebar.classList.remove('is-open');
+      if (sidebar.parentNode === document.body && sidebarOriginalParent) {
+        if (sidebarOriginalNext && sidebarOriginalNext.parentNode === sidebarOriginalParent) {
+          sidebarOriginalParent.insertBefore(sidebar, sidebarOriginalNext);
+        } else {
+          sidebarOriginalParent.appendChild(sidebar);
+        }
+      }
+    }
     if (btn) btn.setAttribute('aria-expanded','false');
     if (backdrop) { backdrop.remove(); backdrop = null; }
     document.documentElement.classList.remove('aspect-filter-scroll-lock');
     document.body.classList.remove('aspect-filter-scroll-lock');
   }
-  btn && btn.addEventListener('click', function() {
-    if (sidebar && sidebar.classList.contains('is-open')) closeSidebar();
-    else openSidebar();
+
+  /* Делегирование: кнопки перерисовываются htmx при смене фильтра/сортировки,
+     поэтому вешаем обработчики на document, а не на конкретные узлы. */
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest('#mobile-filter-btn')) {
+      var sidebar = getSidebar();
+      if (sidebar && sidebar.classList.contains('is-open')) closeSidebar();
+      else openSidebar();
+    } else if (target.closest('#mobile-filter-close')) {
+      closeSidebar();
+    }
   });
-  var closeBtn = document.getElementById('mobile-filter-close');
-  closeBtn && closeBtn.addEventListener('click', closeSidebar);
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSidebar(); });
   window.addEventListener('resize', function() {
     if (window.innerWidth > 767) closeSidebar();
   });
   document.body.addEventListener('htmx:beforeSwap', function(e) {
     if (e.detail && e.detail.target && e.detail.target.id === 'catalog-main') closeSidebar();
+  });
+  document.body.addEventListener('htmx:afterSettle', function(e) {
+    if (e.detail && e.detail.target && e.detail.target.id === 'catalog-main') {
+      /* Каталог перерисован — прежний родитель сайдбара больше не актуален. */
+      sidebarOriginalParent = null;
+      sidebarOriginalNext = null;
+    }
   });
 })();
 
