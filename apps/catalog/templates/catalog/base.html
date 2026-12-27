@@ -139,7 +139,7 @@
 <link href="{% static 'css/tailwind.css' %}?v=20261104-1" rel="stylesheet"/>
 <link href="{% static 'asset/css/custom.css' %}?v=20260729-2" rel="stylesheet"/>
 <link href="{% static 'css/theme_update.css' %}?v=20260729-1" rel="stylesheet"/>
-<link href="{% static 'css/mobile_app.css' %}?v=20261228-1" rel="stylesheet"/>
+<link href="{% static 'css/mobile_app.css' %}?v=20261228-2" rel="stylesheet"/>
 <link href="{% static 'css/aspect-brand.css' %}?v=20261104-2" rel="stylesheet"/>
 <link href="{% static 'css/aspect-redesign.css' %}?v=20261228-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-stage3.css' %}?v=20261226-1" rel="stylesheet"/>
@@ -881,7 +881,10 @@ html body .aspect-header__icons .header-cart__btn:hover * {
         </template>
       </div>
 
-      <div class="sup-quick">
+      <button class="sup-quick-toggle" type="button" @click="showFaq = !showFaq">
+        <span x-text="showFaq ? 'Частые вопросы ▴' : 'Частые вопросы ▾'"></span>
+      </button>
+      <div class="sup-quick" x-show="showFaq" x-cloak>
         <template x-for="q in featured" :key="q.id"><button class="sup-quick__btn" @click="askQuestion(q)"><span x-text="q.question"></span></button></template>
       </div>
 
@@ -923,20 +926,21 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 
 <style>
 .sup-fab{position:fixed;right:18px;bottom:22px;z-index:200;width:56px;height:56px;border-radius:50%;background:#163020;color:#E7E1D2;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22)}
-.sup-window{position:fixed;right:18px;bottom:88px;z-index:210;width:min(380px,calc(100vw - 32px));height:min(600px,calc(100dvh - 120px));background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+.sup-window{position:fixed;right:18px;bottom:88px;z-index:210;width:min(380px,calc(100vw - 32px));height:560px;max-height:calc(100vh - 100px);background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
 .sup-window__head{background:#163020;color:#E7E1D2;padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.sup-window__title{margin:0;font-weight:800;font-size:16px}
+.sup-window__title{margin:0;font-weight:800;font-size:16px;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
 .sup-window__sub{margin:2px 0 0;font-size:11px;opacity:.72}
 .sup-window__close{background:none;border:0;color:#E7E1D2;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
 .sup-window__body{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.sup-messages{flex:1 1 auto;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
+.sup-messages{flex:1 1 auto;min-height:180px;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
 .sup-msg{max-width:85%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
 .sup-msg--bot{align-self:flex-start;background:#F0F2F0;color:#163020}
 .sup-msg--user{align-self:flex-end;background:#163020;color:#E7E1D2}
 .sup-msg__btn{display:inline-block;margin-top:8px;padding:8px 12px;background:#163020;color:#E7E1D2;border-radius:8px;text-decoration:none;font-size:13px}
 .sup-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
-.sup-quick__btn{padding:8px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:999px;font-size:13px;cursor:pointer}
+.sup-quick__btn{padding:7px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:999px;font-size:13px;cursor:pointer}
 .sup-quick__btn:hover{background:#E7E1D2}
+.sup-quick-toggle{display:block;width:calc(100% - 28px);margin:0 14px 8px;padding:7px 12px;border:0;background:#F0F2F0;color:#163020;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
 .sup-track-form,.sup-ticket-form{padding:0 14px 10px;display:flex;flex-direction:column;gap:8px}
 .sup-track-form input,.sup-ticket-form input,.sup-ticket-form textarea{padding:10px 12px;border:1px solid rgba(22,48,32,.22);border-radius:10px;font-size:14px;font-family:inherit;resize:none}
 .sup-or{text-align:center;font-size:11px;color:rgba(22,48,32,.5);text-transform:uppercase}
@@ -952,28 +956,29 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 .sup-contact button{padding:8px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:8px;font-size:13px;cursor:pointer}
 .sup-track__status{margin:0 0 4px;font-weight:700;font-size:13px}
 .sup-track__num{margin:0 0 4px;font-size:13px}
-@media (max-width:767px){.sup-fab{bottom:92px}.sup-window{bottom:150px;height:min(560px,calc(100dvh - 170px))}}
+@media (max-width:767px){.sup-fab{bottom:92px}.sup-window{bottom:12px;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px)}}
 </style>
 
 <script>
 function supportWidget() {
   return {
-    open: false, mode: 'chat', search: '', featured: [], messages: [],
+    open: false, mode: 'chat', search: '', featured: [], messages: [], showFaq: true,
     trackNumber: '', orderNumber: '', contact: '',
     ticketName: '', ticketContact: '', ticketOrder: '', ticketMessage: '', website: '',
     contactMenu: false,
     showForm: false,
     whatsappUrl: 'https://api.whatsapp.com/send?phone=79882919392',
     init() {
-      fetch('/api/support/faq/').then(r => r.json()).then(d => { this.featured = d.featured || []; }).catch(() => {});
+      fetch('/api/support/faq/').then(r => r.json()).then(d => { this.featured = (d.featured || []).filter(q => q.question !== 'Где мой заказ?'); }).catch(() => {});
     },
     addBot(text, extra) { this.messages.push(Object.assign({ id: Date.now() + Math.random(), role: 'bot', text }, extra || {})); this.scroll(); },
     addUser(text) { this.messages.push({ id: Date.now() + Math.random(), role: 'user', text }); this.scroll(); },
     scroll() { this.$nextTick(() => { const el = this.$refs.msgs; if (el) el.scrollTop = el.scrollHeight; }); },
-    askQuestion(q) { this.addUser(q.question); this.addBot(q.answer, { button_text: q.button_text, button_url: q.button_url }); },
+    askQuestion(q) { this.showFaq = false; this.addUser(q.question); this.addBot(q.answer, { button_text: q.button_text, button_url: q.button_url }); },
     searchFaq() {
       const q = this.search.trim();
       if (!q) return;
+      this.showFaq = false;
       this.addUser(q);
       fetch('/api/support/faq/?q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
         const res = d.results || [];
