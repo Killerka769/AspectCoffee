@@ -18,11 +18,11 @@ def send_admin_new_review_notification(review_id):
         review = Review.objects.select_related("product", "user").get(pk=review_id)
     except Review.DoesNotExist:
         return
-    product_name = review.product.name
+    product_label = f"товар «{review.product.name}»" if review.product else "магазин"
     user_info = review.user.email if review.user else review.author_name or "Аноним"
     stars = "★" * review.rating + "☆" * (5 - review.rating)
     body = (
-        f"Новый отзыв на товар: {product_name}\n"
+        f"Новый отзыв: {product_label}\n"
         f"Автор: {user_info}\n"
         f"Рейтинг: {stars} ({review.rating}/5)\n"
     )
@@ -37,7 +37,7 @@ def send_admin_new_review_notification(review_id):
         to_email = admins[0][1] if isinstance(admins[0], (list, tuple)) else settings.DEFAULT_FROM_EMAIL
     else:
         to_email = settings.DEFAULT_FROM_EMAIL
-    subject = f"[AspectCoffee] Новый отзыв на {product_name}"
+    subject = f"[AspectCoffee] Новый отзыв — {product_label}"
     log = send_logged_email(
         recipient=to_email,
         subject=subject,
@@ -66,12 +66,18 @@ def send_user_review_published_notification(review_id):
         return
     if not review.user or not review.user.email:
         return
+    if review.product:
+        subject = f"[AspectCoffee] Ваш отзыв на товар «{review.product.name}» опубликован"
+        published_line = f"Ваш отзыв на товар «{review.product.name}» был опубликован.\n"
+    else:
+        subject = "[AspectCoffee] Ваш отзыв опубликован"
+        published_line = "Ваш отзыв о магазине Aspect Coffee был опубликован.\n"
     log = send_logged_email(
         recipient=review.user.email,
-        subject=f"[AspectCoffee] Ваш отзыв на {review.product.name} опубликован",
+        subject=subject,
         body=(
             f"Здравствуйте!\n\n"
-            f"Ваш отзыв на товар «{review.product.name}» был опубликован.\n"
+            f"{published_line}"
             f"Спасибо за обратную связь!\n\n"
             f"С уважением, Aspect Coffee"
         ),
@@ -91,12 +97,18 @@ def send_user_review_rejected_notification(review_id):
         return
     if not review.user or not review.user.email:
         return
+    if review.product:
+        subject = f"[AspectCoffee] Ваш отзыв на товар «{review.product.name}» не прошёл модерацию"
+        rejected_line = f"К сожалению, ваш отзыв на товар «{review.product.name}» не прошёл модерацию.\n"
+    else:
+        subject = "[AspectCoffee] Ваш отзыв не прошёл модерацию"
+        rejected_line = "К сожалению, ваш отзыв о магазине Aspect Coffee не прошёл модерацию.\n"
     log = send_logged_email(
         recipient=review.user.email,
-        subject=f"[AspectCoffee] Ваш отзыв на {review.product.name} не прошёл модерацию",
+        subject=subject,
         body=(
             f"Здравствуйте!\n\n"
-            f"К сожалению, ваш отзыв на товар «{review.product.name}» не прошёл модерацию.\n"
+            f"{rejected_line}"
             f"Пожалуйста, ознакомьтесь с правилами написания отзывов и попробуйте снова.\n\n"
             f"С уважением, Aspect Coffee"
         ),
