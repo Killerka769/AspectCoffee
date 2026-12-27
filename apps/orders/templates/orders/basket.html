@@ -1325,7 +1325,7 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
             <div class="ckc-sidebar">
               <p class="ckc-sidebar__label">Итого к оплате</p>
               <div class="ckc-sidebar__total">
-                <span x-text="Math.round(checkoutTotal)">0</span><span class="ckc-sidebar__total-suffix">₽</span>
+                <span x-text="Math.round(totalToPay)">0</span><span class="ckc-sidebar__total-suffix">₽</span>
               </div>
               <p class="ckc-sidebar__caption">Осталось указать контактные данные</p>
 
@@ -1340,6 +1340,13 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
                   <span class="dots"></span>
                   <strong x-text="cdekDeliveryCost !== null ? cdekDeliveryCost + ' ₽' : (deliveryType === 'pickup' ? 'бесплатно' : '—')"></strong>
                 </div>
+                <template x-if="useBalance && userBalance > 0">
+                  <div class="ckc-sidebar__row ckc-sidebar__row--discount">
+                    <span>Внутренний счёт</span>
+                    <span class="dots"></span>
+                    <strong x-text="'−' + Math.round(balanceToUse) + ' ₽'"></strong>
+                  </div>
+                </template>
                 {% if cart.discount_amount > 0 %}
                 <div class="ckc-sidebar__row ckc-sidebar__row--discount">
                   <span>Скидка по промокоду</span>
@@ -1402,7 +1409,7 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
         <div class="ckc-sticky">
           <div class="ckc-sticky__sum">
             <span>Итого</span>
-            <strong><span x-text="Math.round(checkoutTotal)">0</span> ₽</strong>
+            <strong><span x-text="Math.round(totalToPay)">0</span> ₽</strong>
           </div>
           <button type="button" class="ckc-sticky__btn" :disabled="!canSubmit" @click="handleSubmit($event)">Оформить</button>
         </div>
@@ -1565,6 +1572,12 @@ function checkoutApp() {
     get partialBalanceAvailable() {
       return this.userBalance > 0 && this.userBalance < this.checkoutTotal &&
         (this.paymentMethod === 'card' || this.paymentMethod === 'sbp');
+    },
+    get balanceToUse() {
+      return this.useBalance ? Math.min(this.userBalance, this.checkoutTotal) : 0;
+    },
+    get totalToPay() {
+      return this.checkoutTotal - this.balanceToUse;
     },
     get paymentMethodLabel() {
       return {

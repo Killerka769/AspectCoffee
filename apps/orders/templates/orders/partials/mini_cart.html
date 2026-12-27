@@ -1,4 +1,43 @@
 {% load catalog_extras %}
+<style>
+@media (max-width: 767px) {
+  html body .mobile-mini-cart {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+  html body .mobile-mini-cart > [x-ref="miniCartContent"],
+  html body .mobile-mini-cart .mini-cart-panel {
+    height: 100% !important;
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  html body .mini-cart__list { flex: 1 1 auto !important; overflow: auto !important; }
+  html body .mini-cart__foot {
+    margin-top: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+  }
+  html body .mini-cart__foot > a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    white-space: nowrap !important;
+    padding: 14px 20px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+  }
+}
+</style>
 <div class="mini-cart-panel">
   <div class="mini-cart__head">
     <h3>Корзина</h3>
