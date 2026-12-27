@@ -220,9 +220,11 @@ def order_detail(request, pk):
     )
     recurring_plan = getattr(order, "recurring_plan", None)
     from apps.payments.services import order_payment_context
+    from apps.orders.tracking import get_order_tracking_info
 
     return render(request, "users/order_detail.html", {
         "order": order,
+        "tracking_info": get_order_tracking_info(order),
         "recurring_plan": recurring_plan,
         "section": "orders",
         **order_payment_context(order),

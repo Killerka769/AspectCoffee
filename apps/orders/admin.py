@@ -202,12 +202,12 @@ class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
     resource_classes = [OrderResource]
     list_display = [
         "pk", "colored_status", "status", "user", "recipient_display",
-        "contact_phone", "items_summary", "delivery_type", "payment_method",
-        "payment_status", "total_amount", "cdek_track_number", "created_at",
+        "contact_phone", "items_summary", "delivery_type", "carrier", "payment_method",
+        "payment_status", "total_amount", "tracking_number", "cdek_track_number", "created_at",
     ]
     list_editable = ["status", "cdek_track_number"]
-    list_filter = ["status", "delivery_type", "payment_method", "payment_status", "created_at"]
-    search_fields = ["pk", "contact_name", "contact_phone", "contact_email", "cdek_track_number"]
+    list_filter = ["status", "delivery_type", "carrier", "payment_method", "payment_status", "created_at"]
+    search_fields = ["pk", "contact_name", "contact_phone", "contact_email", "cdek_track_number", "tracking_number"]
     readonly_fields = [
         "composition_table", "created_at", "updated_at", "total_amount", "discount_amount",
         "payment_id", "repeat_order_available",
@@ -221,7 +221,7 @@ class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
         ("Получатель", {"fields": ("recipient_name", "recipient_phone")}),
         ("Повтор заказа", {"fields": ("repeat_order_available",)}),
         ("Организация", {"fields": ("is_organization", "org_name", "org_inn")}),
-        ("Доставка", {"fields": ("delivery_type", "delivery_address", "delivery_cost", "cdek_track_number", "cdek_order_uuid")}),
+        ("Доставка", {"fields": ("delivery_type", "carrier", "delivery_address", "delivery_cost", "tracking_number", "cdek_track_number", "cdek_order_uuid")}),
         ("Оплата", {"fields": ("payment_method", "payment_status", "payment_id")}),
         ("Суммы", {"fields": ("promo_code", "discount_amount", "total_amount")}),
     )

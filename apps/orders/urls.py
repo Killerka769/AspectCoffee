@@ -1,9 +1,11 @@
 from django.urls import path
 from . import views
+from .tracking_views import track_order
 
 app_name = "orders"
 
 urlpatterns = [
+    path("track/", track_order, name="track_order"),
     path("basket/", views.basket_view, name="basket"),
     path("basket/account-status/", views.checkout_account_status, name="checkout_account_status"),
     path("basket/add/", views.add_to_cart, name="add_to_cart"),

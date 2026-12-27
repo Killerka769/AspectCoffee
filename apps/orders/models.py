@@ -176,6 +176,18 @@ class Order(models.Model):
     cdek_order_uuid = models.UUIDField("UUID заказа СДЭК", null=True, blank=True)
     cdek_pvz_code = models.CharField("Код ПВЗ СДЭК", max_length=50, blank=True)
     cdek_pvz_address = models.CharField("Адрес ПВЗ СДЭК", max_length=500, blank=True)
+    tracking_number = models.CharField("Трек-номер", max_length=200, blank=True)
+    carrier = models.CharField(
+        "Служба доставки", max_length=32,
+        choices=[
+            ("", "Не указана"),
+            ("cdek", "СДЭК"),
+            ("pochta", "Почта России"),
+            ("courier", "Курьер"),
+            ("pickup", "Самовывоз"),
+        ],
+        default="", blank=True,
+    )
     payment_method = models.CharField("Способ оплаты", max_length=10, choices=PAYMENT_CHOICES)
     payment_status = models.CharField(
         "Статус оплаты", max_length=20,

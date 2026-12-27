@@ -562,15 +562,24 @@
             </div>
           </div>
 
-          {% if order.cdek_track_number %}
+          {% if tracking_info.tracking_number or tracking_info.stages %}
           <div class="asp-od__info-row">
             <div class="asp-od__info-icon">
               <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/></svg>
             </div>
             <div class="asp-od__info-body">
-              <p class="asp-od__info-label">Трек СДЭК</p>
-              <p class="asp-od__info-value">{{ order.cdek_track_number }}</p>
-              <a class="asp-od__track" href="https://www.cdek.ru/ru/tracking?order_id={{ order.cdek_track_number|urlencode }}" target="_blank" rel="noopener">Отследить посылку в СДЭК</a>
+              <p class="asp-od__info-label">Отслеживание{% if tracking_info.carrier_label %} · {{ tracking_info.carrier_label }}{% endif %}</p>
+              {% if tracking_info.tracking_number %}<p class="asp-od__info-value">{{ tracking_info.tracking_number }}</p>{% endif %}
+              {% if tracking_info.stages %}
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;">
+                {% for stage in tracking_info.stages %}
+                <span style="padding:5px 10px;border-radius:999px;font-size:12px;{% if stage.done %}background:#E8EEE8;color:#163020;font-weight:700;{% else %}background:#F0F2F0;color:rgba(22,48,32,.45);{% endif %}">{{ stage.label }}</span>
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% if tracking_info.tracking_url %}
+              <a class="asp-od__track" href="{{ tracking_info.tracking_url }}" target="_blank" rel="noopener">Проверить на сайте перевозчика →</a>
+              {% endif %}
             </div>
           </div>
           {% endif %}

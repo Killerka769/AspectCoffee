@@ -1,0 +1,127 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Отслеживание заказа — Aspect Coffee{% endblock %}
+{% block meta_description %}Отслеживание заказа и посылки Aspect Coffee по номеру заказа или трек-номеру.{% endblock %}
+
+{% block content %}
+<main class="aspect-track">
+  <div class="aspect-track__inner">
+    <h1 class="aspect-track__title">Отследить заказ</h1>
+    <p class="aspect-track__lead">Введите трек-номер или номер заказа вместе с телефоном/email.</p>
+
+    <form class="aspect-track__form" method="get" action="{% url 'orders:track_order' %}">
+      <div class="aspect-track__group">
+        <label for="tracking_number">По трек-номеру</label>
+        <input id="tracking_number" type="text" name="tracking_number" value="{{ request.GET.tracking_number|default:'' }}" placeholder="Например, 1234567890">
+      </div>
+      <div class="aspect-track__or"><span>или</span></div>
+      <div class="aspect-track__group">
+        <label>По номеру заказа</label>
+        <div class="aspect-track__row">
+          <input type="text" name="order_number" value="{{ request.GET.order_number|default:'' }}" placeholder="Номер заказа">
+          <input type="text" name="contact" value="{{ request.GET.contact|default:'' }}" placeholder="Телефон или email">
+        </div>
+      </div>
+      <button type="submit" class="aspect-track__submit">Найти заказ</button>
+    </form>
+
+    {% if error %}<p class="aspect-track__error">{{ error }}</p>{% endif %}
+
+    {% if result %}
+    <section class="aspect-track__result">
+      <div class="aspect-track__card">
+        <div class="aspect-track__card-head">
+          <div>
+            <p class="aspect-track__carrier">{{ result.carrier_label|default:"—" }}</p>
+            {% if result.tracking_number %}
+            <p class="aspect-track__num">Трек-номер: <strong>{{ result.tracking_number }}</strong>
+              <button type="button" class="aspect-track__copy" data-copy="{{ result.tracking_number }}">Скопировать</button>
+            </p>
+            {% endif %}
+          </div>
+          {% if result.tracking_url %}
+          <a class="aspect-track__external" href="{{ result.tracking_url }}" target="_blank" rel="noopener noreferrer">Проверить на сайте перевозчика →</a>
+          {% endif %}
+        </div>
+
+        <div class="aspect-track__progress">
+          {% for stage in result.stages %}
+          <div class="aspect-track__stage {% if stage.done %}is-done{% endif %}">
+            <span class="aspect-track__dot"></span>
+            <span class="aspect-track__stage-label">{{ stage.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if result.status_history %}
+        <div class="aspect-track__history">
+          <h3>История</h3>
+          {% for ev in result.status_history %}
+          <div class="aspect-track__event">
+            <span class="aspect-track__event-label">{{ ev.label }}{% if ev.location %} · {{ ev.location }}{% endif %}</span>
+            <span class="aspect-track__event-date">{{ ev.date }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</main>
+<style>
+.aspect-track { min-height: 70vh; padding: 56px 16px 80px; background: #F4F6F4; }
+.aspect-track__inner { width: min(680px, 100%); margin: 0 auto; }
+.aspect-track__title { margin: 0 0 8px; font-size: clamp(28px, 5vw, 44px); line-height: 1.05; letter-spacing: -0.02em; color: #163020; font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; }
+.aspect-track__lead { margin: 0 0 28px; color: rgba(22,48,32,.6); font-size: 15px; }
+.aspect-track__form { background: #fff; border: 1px solid #E5E8E5; border-radius: 20px; padding: 22px; display: grid; gap: 16px; }
+.aspect-track__group label { display: block; margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: rgba(22,48,32,.55); font-weight: 700; }
+.aspect-track__group input { width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid rgba(22,48,32,.2); border-radius: 12px; font-size: 15px; color: #000; outline: none; transition: border-color .2s ease, box-shadow .2s ease; }
+.aspect-track__group input:focus { border-color: #2A4A34; box-shadow: 0 0 0 3px rgba(42,74,52,.12); }
+.aspect-track__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aspect-track__or { text-align: center; color: rgba(22,48,32,.4); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.aspect-track__submit { justify-self: start; padding: 13px 26px; background: #2A4A34; color: #fff; border: 0; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; transition: background .2s ease; }
+.aspect-track__submit:hover { background: #1E3626; }
+.aspect-track__error { margin: 18px 0 0; padding: 13px 16px; border-radius: 12px; background: #FDECEC; color: #B91C1C; font-size: 14px; }
+.aspect-track__result { margin-top: 24px; }
+.aspect-track__card { background: #fff; border: 1px solid #E5E8E5; border-radius: 20px; padding: 24px; }
+.aspect-track__card-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.aspect-track__carrier { margin: 0 0 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: rgba(22,48,32,.5); font-weight: 700; }
+.aspect-track__num { margin: 0; font-size: 15px; color: #163020; }
+.aspect-track__copy { margin-left: 10px; padding: 4px 10px; border: 1px solid rgba(22,48,32,.25); background: #fff; border-radius: 8px; font-size: 12px; cursor: pointer; color: #163020; }
+.aspect-track__copy:hover { background: #E8EEE8; }
+.aspect-track__external { padding: 12px 18px; background: #2A4A34; color: #fff; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.aspect-track__external:hover { background: #1E3626; }
+.aspect-track__progress { display: flex; flex-direction: column; margin-bottom: 22px; }
+.aspect-track__stage { display: flex; align-items: center; gap: 12px; padding: 10px 0; position: relative; }
+.aspect-track__stage:not(:last-child)::before { content: ""; position: absolute; left: 7px; top: 30px; bottom: -6px; width: 2px; background: #E5E8E5; }
+.aspect-track__stage.is-done:not(:last-child)::before { background: #2A4A34; }
+.aspect-track__dot { width: 16px; height: 16px; border-radius: 50%; background: #E5E8E5; border: 3px solid #fff; box-shadow: 0 0 0 1px #E5E8E5; flex: 0 0 auto; }
+.aspect-track__stage.is-done .aspect-track__dot { background: #2A4A34; box-shadow: 0 0 0 1px #2A4A34; }
+.aspect-track__stage-label { font-size: 15px; color: rgba(22,48,32,.5); }
+.aspect-track__stage.is-done .aspect-track__stage-label { color: #163020; font-weight: 700; }
+.aspect-track__history { border-top: 1px solid #F0F0F0; padding-top: 16px; }
+.aspect-track__history h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: rgba(22,48,32,.5); font-family: "Roboto Condensed", Arial, sans-serif; }
+.aspect-track__event { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #F0F0F0; font-size: 14px; }
+.aspect-track__event-label { color: #163020; }
+.aspect-track__event-date { color: rgba(22,48,32,.45); white-space: nowrap; }
+@media (max-width: 560px) {
+  .aspect-track__row { grid-template-columns: 1fr; }
+  .aspect-track__submit { width: 100%; justify-self: stretch; }
+  .aspect-track__event { flex-direction: column; gap: 2px; }
+  .aspect-track__event-date { white-space: normal; }
+}
+</style>
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
+        var old = btn.textContent;
+        btn.textContent = 'Скопировано ✓';
+        setTimeout(function () { btn.textContent = old; }, 1500);
+      });
+    });
+  });
+</script>
+{% endblock %}
