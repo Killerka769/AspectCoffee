@@ -222,11 +222,14 @@
     .asp-comm__container { width: min(1340px, calc(100% - 32px)); margin: -32px auto 0; position: relative; z-index: 2; min-width: 0; }
     .asp-comm .grid, .sidebar-community, .content-community { min-width: 0; max-width: 100%; }
     .aspect-nav-tabs { max-width: 100%; overflow-x: auto; }
-    @media (max-width: 757px) {
-      .asp-comm__container { margin-top: -20px; }
-      .community-posts-filters .aspect-search { flex-wrap: wrap; height: auto; min-height: 46px; }
-      .aspect-scope-wrap { min-width: 100%; width: 100%; }
-      .community-posts-filters .aspect-search-scope { border-left: 0; border-top: 1px solid rgba(0,0,0,.08); min-height: 44px; }
+    .aspect-profile-head strong { color: #163020 !important; -webkit-text-fill-color: #163020 !important; }
+    @media (max-width: 767px) {
+      .asp-comm__container { margin-top: 0 !important; }
+      .community-posts-filters .aspect-search { flex-wrap: nowrap !important; height: 46px !important; min-height: 46px !important; }
+      .community-posts-filters .aspect-search-submit { width: 20px !important; height: 20px !important; min-width: 20px !important; margin-left: 10px !important; }
+      .community-posts-filters .aspect-search-submit svg { width: 18px; height: 18px; }
+      .community-posts-filters .aspect-scope-wrap { min-width: auto !important; width: auto !important; flex: 0 0 auto !important; max-width: none !important; }
+      .community-posts-filters .aspect-search-scope { border-left: 1px solid rgba(0,0,0,.08) !important; border-top: 0 !important; min-height: 0 !important; white-space: nowrap !important; }
       .aspect-form-row { flex-wrap: wrap; }
       .aspect-form-row button { min-height: 44px; }
     }
