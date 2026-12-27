@@ -1426,6 +1426,9 @@
   .mobile-mini-cart .mini-cart-panel {
     min-height: 0;
     overflow: hidden;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
   }
 
   .mobile-mini-cart .mini-cart-products {
@@ -1653,7 +1656,10 @@
     left: 0 !important;
     width: 100% !important;
     max-width: none !important;
-    max-height: calc(100dvh - var(--mob-header-h) - var(--mob-nav-h)) !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
     border-radius: 24px 24px 0 0 !important;
     padding: 8px 8px 12px !important;
   }

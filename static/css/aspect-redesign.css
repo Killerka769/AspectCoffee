@@ -670,16 +670,27 @@ html body .mini-cart__empty a {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: 46px;
   margin-top: 12px;
+  padding: 14px 20px;
+  box-sizing: border-box;
   background: #F4F1EA;
   color: #1E3626 !important;
   -webkit-text-fill-color: #1E3626;
   text-decoration: none;
   font-family: "Roboto Condensed", Arial, sans-serif;
   font-weight: 900;
-  letter-spacing: .1em;
+  font-size: 15px;
+  letter-spacing: .08em;
   text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 12px;
+  transition: background .2s ease;
+}
+html body .mini-cart__foot > a:hover,
+html body .mini-cart__empty a:hover {
+  background: #E7E1D2;
 }
 html body .mini-cart__empty { margin: auto 0; text-align: center; }
 html body .mini-cart__empty p { color: rgba(255,255,255,.72); }

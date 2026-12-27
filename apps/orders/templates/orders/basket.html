@@ -251,7 +251,28 @@
 .ckc-field textarea::placeholder { color: rgba(0,0,0,.3); }
 .ckc-field__input.has-error { border-color: var(--ck-error); background: var(--ck-error-bg); }
 .ckc-field__error { font-size: 12px; color: var(--ck-error); padding-left: 6px; margin: 4px 0 0; }
-textarea.ckc-field { min-height: 90px; resize: none; }
+textarea.ckc-field {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 100px;
+  padding: 14px 16px;
+  border: 1px solid rgba(22, 48, 32, 0.2);
+  border-radius: 12px;
+  background: var(--ck-bg-soft);
+  font-size: 15px;
+  font-family: "Open Sans", Arial, sans-serif;
+  color: #000;
+  outline: none;
+  resize: none;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+textarea.ckc-field:focus {
+  background: #fff;
+  border-color: #2A4A34;
+  box-shadow: 0 0 0 3px rgba(42, 74, 52, 0.15);
+}
+textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
 
 .ckc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .ckc-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -875,7 +896,7 @@ textarea.ckc-field { min-height: 90px; resize: none; }
                 <div class="ckc__step">02</div>
                 <h2 class="ckc__title">Комментарий</h2>
               </div>
-              <textarea class="ckc-field" name="comment" maxlength="300" placeholder="Комментарий к заказу"></textarea>
+              <textarea class="ckc-field" name="comment" maxlength="300" placeholder="Например: позвонить за час до доставки или уточнить помол"></textarea>
             </div>
 
             {# ---- 03. ПОЛУЧАТЕЛЬ ---- #}
@@ -1279,6 +1300,12 @@ textarea.ckc-field { min-height: 90px; resize: none; }
                     <div class="ckc-opt__desc">Карта, СБП или SberPay на странице ЮKassa</div>
                   </div>
                 </label>
+                <template x-if="partialBalanceAvailable">
+                  <label class="ckc-balance" style="display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(22,48,32,.15);border-radius:12px;background:var(--ck-bg-soft);cursor:pointer;">
+                    <input type="checkbox" name="use_balance" x-model="useBalance" style="width:18px;height:18px;accent-color:#2A4A34;flex:0 0 auto;">
+                    <span style="font-size:14px;color:#163020;">Списать с внутреннего счёта {{ user.balance|floatformat:2 }} ₽</span>
+                  </label>
+                </template>
 {% if cod_enabled %}<label class="ckc-opt">
                   <input class="ckc-opt__input" name="payment_method_radio" type="radio" value="cod" x-model="paymentMethod"/>
                   <div class="ckc-opt__icon"><svg viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
@@ -1523,6 +1550,7 @@ function checkoutApp() {
     /* delivery & payment */
     deliveryType: '{{ default_delivery_type|default:"pickup"|escapejs }}',
     paymentMethod: 'card',
+    useBalance: false,
 
     /* cart totals */
     cartBaseTotal: Number('{{ cart.total|escapejs }}') || 0,
@@ -1533,6 +1561,10 @@ function checkoutApp() {
     },
     get internalPaymentAvailable() {
       return this.userBalance >= this.checkoutTotal;
+    },
+    get partialBalanceAvailable() {
+      return this.userBalance > 0 && this.userBalance < this.checkoutTotal &&
+        (this.paymentMethod === 'card' || this.paymentMethod === 'sbp');
     },
     get paymentMethodLabel() {
       return {
@@ -2037,6 +2069,7 @@ function checkoutApp() {
       fd.set('selected_address_id', this.selectedAddressId || '');
       fd.set('delivery_type', this.deliveryType);
       fd.set('payment_method', this.paymentMethod);
+      fd.set('use_balance', this.useBalance ? '1' : '');
       fd.set('full_name', this.getValue(['full_name', 'full_name_m']));
       fd.set('phone', this.getValue(['phone', 'phone_m']));
       fd.set('phone_code', this.phoneCode || '+7');

@@ -161,18 +161,22 @@ def build_order_receipt(order):
             "line": line.quantize(MONEY_QUANT),
         })
     discount = order.discount_amount or Decimal("0")
+    balance_paid = order.balance_paid or Decimal("0")
     if discount < 0:
         discount = Decimal("0")
+    if balance_paid < 0:
+        balance_paid = Decimal("0")
+    reduction = discount + balance_paid  # скидка + оплаченное с баланса
     goods_total = sum((item["line"] for item in goods), Decimal("0"))
-    if discount > goods_total:
-        discount = goods_total
-    remaining = discount
+    if reduction > goods_total:
+        reduction = goods_total
+    remaining = reduction
     receipt_lines = []
     for index, good in enumerate(goods):
         if index == len(goods) - 1:
             cut = remaining
         elif goods_total:
-            cut = (discount * good["line"] / goods_total).quantize(MONEY_QUANT)
+            cut = (reduction * good["line"] / goods_total).quantize(MONEY_QUANT)
             remaining -= cut
         else:
             cut = Decimal("0")
@@ -199,7 +203,7 @@ def build_order_receipt(order):
         order.contact_phone,
         receipt_lines,
         f"Заказ #{order.pk} — Aspect Coffee",
-        order.total_amount,
+        order.total_amount - balance_paid,
         "commodity",
         "full_payment",
     )
@@ -321,7 +325,7 @@ def create_order_redirect_payment(order, return_url, save_payment_method=False):
 
     yookassa = configure_client()
     payload = {
-        "amount": amount_payload(order.total_amount),
+        "amount": amount_payload(order.total_amount - (order.balance_paid or Decimal("0"))),
         "confirmation": {"type": "redirect", "return_url": return_url},
         "capture": True,
         "description": f"Заказ #{order.pk} — Aspect Coffee"[:128],

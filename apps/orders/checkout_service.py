@@ -76,26 +76,32 @@ class CheckoutService:
             raise ValueError("Неизвестный способ доставки")
         order_total = cart.total + delivery_cost
 
-        # Handle Internal Payment
-        if data.get("payment_method") == "internal":
+        # Списание с баланса: полная оплата («internal») или частичная при онлайн-оплате.
+        balance_to_use = Decimal("0")
+        payment_method = data.get("payment_method")
+        if payment_method == Order.PAYMENT_INTERNAL:
+            balance_to_use = order_total
+        elif data.get("use_balance") and payment_method in (Order.PAYMENT_CARD, Order.PAYMENT_SBP):
+            balance_to_use = order_total  # фактически спишем доступный остаток (ограничивается ниже)
+
+        if balance_to_use > 0:
             if not self.user.is_authenticated:
                 raise ValueError("Оплата внутренним счетом доступна только для авторизованных пользователей")
             payment_user = User.objects.select_for_update().get(pk=self.user.pk)
-            if payment_user.balance < order_total:
+            if payment_method == Order.PAYMENT_INTERNAL and payment_user.balance < order_total:
                 raise ValueError(f"Недостаточно средств на балансе. Ваш баланс: {payment_user.balance} ₽")
-
-            # Deduct from balance
-            payment_user.balance -= order_total
-            payment_user.save(update_fields=["balance"])
-            self.user.balance = payment_user.balance
-
-            # Create transaction record (с точностью до копеек)
-            BonusTransaction.objects.create(
-                user=payment_user,
-                amount=-order_total,
-                type=BonusTransaction.TYPE_SPEND,
-                description=f"Оплата заказа"
-            )
+            if payment_method != Order.PAYMENT_INTERNAL:
+                balance_to_use = min(balance_to_use, payment_user.balance)
+            if balance_to_use > 0:
+                payment_user.balance -= balance_to_use
+                payment_user.save(update_fields=["balance"])
+                self.user.balance = payment_user.balance
+                BonusTransaction.objects.create(
+                    user=payment_user,
+                    amount=-balance_to_use,
+                    type=BonusTransaction.TYPE_SPEND,
+                    description="Оплата заказа",
+                )
 
         if data["delivery_type"] == "cdek_pvz" and not data.get("cdek_pvz_code"):
              raise ValueError("Пожалуйста, выберите пункт выдачи СДЭК на карте")
@@ -107,6 +113,7 @@ class CheckoutService:
             promo_code=cart.promo_code,
             discount_amount=cart.discount_amount,
             total_amount=order_total,
+            balance_paid=balance_to_use,
             contact_name=f"{data.get('first_name', '')} {data.get('last_name', '')}",
             contact_phone=data.get('phone', ''),
             contact_email=data.get('email', ''),
@@ -129,8 +136,8 @@ class CheckoutService:
             delivery_cost=delivery_cost
         )
 
-        # If paid internally, mark order as paid
-        if data.get("payment_method") == "internal":
+        # If paid internally (full balance), mark order as paid
+        if payment_method == Order.PAYMENT_INTERNAL:
             order.payment_status = "paid"
             order.status = "paid"
 

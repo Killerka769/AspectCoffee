@@ -368,6 +368,7 @@ def basket_view(request):
             data = {
                 "delivery_type": delivery_type,
                 "payment_method": payment_method,
+                "use_balance": request.POST.get("use_balance") in ("1", "on", "true"),
                 "first_name": first_name.strip(),
                 "last_name": last_name.strip(),
                 "phone": phone,

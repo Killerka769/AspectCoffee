@@ -188,6 +188,7 @@ class Order(models.Model):
     )
     discount_amount = models.DecimalField("Скидка", max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField("Итог", max_digits=10, decimal_places=2)
+    balance_paid = models.DecimalField("Оплачено с баланса", max_digits=10, decimal_places=2, default=0)
     contact_name = models.CharField("Имя получателя", max_length=200, blank=True)
     contact_phone = models.CharField("Телефон получателя", max_length=20, blank=True)
     contact_email = models.EmailField("Email получателя", blank=True)
