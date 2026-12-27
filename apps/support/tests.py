@@ -67,3 +67,40 @@ class SupportApiTests(TestCase):
     def test_track_api_not_found(self):
         resp = self.client.get("/api/support/track/", {"tracking_number": "NOPE"})
         self.assertEqual(resp.status_code, 404)
+
+
+class MiniAiFaqTests(TestCase):
+    """Тесты «мини-ИИ» поиска: опечатки, интенты, количество сценариев."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_faq_count_at_least_100(self):
+        self.assertGreaterEqual(FaqBotItem.objects.filter(is_active=True).count(), 100)
+
+    def test_typo_poddezhka_opens_ticket(self):
+        resp = self.client.get("/api/support/faq/?q=поддежка")
+        self.assertEqual(resp.status_code, 200)
+        results = resp.json().get("results", [])
+        self.assertTrue(results)
+        self.assertTrue(any(r.get("action") == "open_ticket" for r in results))
+
+    def test_typo_espreso(self):
+        resp = self.client.get("/api/support/faq/?q=эспресо")
+        self.assertTrue(resp.json().get("results"))
+
+    def test_intent_operator_opens_ticket(self):
+        resp = self.client.get("/api/support/faq/?q=связи с оператором")
+        results = resp.json().get("results", [])
+        self.assertTrue(any(r.get("action") == "open_ticket" for r in results))
+
+    def test_intent_track(self):
+        resp = self.client.get("/api/support/faq/?q=где моя посылка")
+        results = resp.json().get("results", [])
+        self.assertTrue(any(r.get("action") == "open_track" for r in results))
+
+    def test_fallback_has_suggestions(self):
+        resp = self.client.get("/api/support/faq/?q=кщшгнекщшг")
+        data = resp.json()
+        self.assertTrue(data.get("fallback"))
+        self.assertIn("suggestions", data)

@@ -6,13 +6,14 @@ from .models import FaqBotItem, SupportRequest
 
 @admin.register(FaqBotItem)
 class FaqBotItemAdmin(ModelAdmin):
-    list_display = ("question", "is_featured", "is_active", "order")
-    list_editable = ("is_featured", "is_active", "order")
-    list_filter = ("is_featured", "is_active")
+    list_display = ("question", "action", "is_featured", "is_active", "order")
+    list_editable = ("action", "is_featured", "is_active", "order")
+    list_filter = ("action", "is_featured", "is_active")
     search_fields = ("question", "keywords", "answer")
     fieldsets = (
         ("Содержимое", {"fields": ("question", "keywords", "answer")}),
         ("Кнопка (опционально)", {"fields": ("button_text", "button_url")}),
+        ("Действие", {"fields": ("action",)}),
         ("Показ", {"fields": ("is_featured", "is_active", "order")}),
     )
 

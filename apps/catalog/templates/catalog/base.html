@@ -877,6 +877,14 @@ html body .aspect-header__icons .header-cart__btn:hover * {
                 <template x-if="m.tracking.tracking_url"><a class="sup-msg__btn" :href="m.tracking.tracking_url" target="_blank" rel="noopener">На сайте перевозчика →</a></template>
               </div>
             </template>
+            <template x-if="m.suggestions && m.suggestions.length">
+              <div class="sup-msg__suggestions">
+                <template x-for="s in m.suggestions" :key="s.id">
+                  <button type="button" class="sup-quick__btn" @click="askQuestion(s)"><span x-text="s.question"></span></button>
+                </template>
+                <button type="button" class="sup-quick__btn" @click="activePanel = 'ticket'">Связаться с поддержкой</button>
+              </div>
+            </template>
           </div>
         </template>
       </div>
@@ -939,6 +947,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 .sup-msg--bot{align-self:flex-start;background:#F0F2F0;color:#163020}
 .sup-msg--user{align-self:flex-end;background:#163020;color:#E7E1D2}
 .sup-msg__btn{display:inline-block;margin-top:8px;padding:8px 12px;background:#163020;color:#E7E1D2;border-radius:8px;text-decoration:none;font-size:13px}
+.sup-msg__suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sup-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
 .sup-quick__btn{padding:7px 12px;border:1px solid #163020;background:#fff;color:#163020;border-radius:999px;font-size:13px;cursor:pointer}
 .sup-quick__btn:hover{background:#E7E1D2}
@@ -975,16 +984,27 @@ function supportWidget() {
     addBot(text, extra) { this.messages.push(Object.assign({ id: Date.now() + Math.random(), role: 'bot', text }, extra || {})); this.scroll(); },
     addUser(text) { this.messages.push({ id: Date.now() + Math.random(), role: 'user', text }); this.scroll(); },
     scroll() { this.$nextTick(() => { const el = this.$refs.msgs; if (el) el.scrollTop = el.scrollHeight; }); },
-    askQuestion(q) { this.showFaq = false; this.addUser(q.question); this.addBot(q.answer, { button_text: q.button_text, button_url: q.button_url }); },
+    askQuestion(q) { this.showFaq = false; this.addUser(q.question); this.addBot(q.answer, { button_text: q.button_text, button_url: q.button_url }); if (q.action === 'open_ticket') this.activePanel = 'ticket'; else if (q.action === 'open_track') this.activePanel = 'track'; },
     searchFaq() {
       const q = this.search.trim();
       if (!q) return;
       this.showFaq = false;
       this.addUser(q);
       fetch('/api/support/faq/?q=' + encodeURIComponent(q)).then(r => r.json()).then(d => {
+        if (d.fallback) {
+          this.addBot(d.message || 'Не нашёл точный ответ. Вот похожие вопросы:', { suggestions: d.suggestions || [] });
+          return;
+        }
         const res = d.results || [];
-        if (res.length) res.forEach(i => this.addBot(i.answer, { button_text: i.button_text, button_url: i.button_url }));
-        else this.addBot('Не нашёл ответ. Уточните вопрос или свяжитесь с поддержкой.');
+        if (res.length) {
+          res.forEach(i => {
+            this.addBot(i.answer, { button_text: i.button_text, button_url: i.button_url });
+            if (i.action === 'open_ticket') this.activePanel = 'ticket';
+            else if (i.action === 'open_track') this.activePanel = 'track';
+          });
+        } else {
+          this.addBot('Не нашёл ответ. Уточните вопрос или свяжитесь с поддержкой.');
+        }
       }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
       this.search = '';
     },

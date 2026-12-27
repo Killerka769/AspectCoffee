@@ -3,6 +3,15 @@ from django.utils.translation import gettext_lazy as _
 
 
 class FaqBotItem(models.Model):
+    ACTION_NONE = ""
+    ACTION_OPEN_TICKET = "open_ticket"
+    ACTION_OPEN_TRACK = "open_track"
+    ACTION_CHOICES = [
+        (ACTION_NONE, _("Без действия")),
+        (ACTION_OPEN_TICKET, _("Открыть форму обращения")),
+        (ACTION_OPEN_TRACK, _("Открыть проверку заказа")),
+    ]
+
     question = models.CharField(_("Вопрос"), max_length=255)
     keywords = models.CharField(
         _("Ключевые слова"), max_length=500, blank=True,
@@ -11,6 +20,11 @@ class FaqBotItem(models.Model):
     answer = models.TextField(_("Ответ"))
     button_text = models.CharField(_("Текст кнопки"), max_length=120, blank=True)
     button_url = models.CharField(_("Ссылка кнопки"), max_length=500, blank=True)
+    action = models.CharField(
+        _("Действие"), max_length=20, choices=ACTION_CHOICES,
+        default=ACTION_NONE, blank=True,
+        help_text=_("Автодействие виджета после ответа."),
+    )
     is_featured = models.BooleanField(_("В быстрых кнопках"), default=False, db_index=True)
     order = models.PositiveIntegerField(_("Порядок"), default=0)
     is_active = models.BooleanField(_("Активен"), default=True, db_index=True)
