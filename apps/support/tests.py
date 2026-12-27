@@ -28,7 +28,10 @@ class SupportApiTests(TestCase):
         self.assertTrue(any("СДЭК" in r["answer"] for r in resp.json()["results"]))
 
     def test_faq_search_excludes_inactive(self):
-        resp = self.client.get("/api/support/faq/?q=помол")
+        FaqBotItem.objects.create(
+            question="Уникальный вопрос", keywords="единорог123", answer="Ответ", is_active=False,
+        )
+        resp = self.client.get("/api/support/faq/?q=единорог123")
         self.assertEqual(len(resp.json()["results"]), 0)
 
     def test_ticket_requires_fields(self):

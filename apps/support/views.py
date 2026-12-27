@@ -10,10 +10,12 @@ from apps.support.models import FaqBotItem, SupportRequest
 
 
 class FaqThrottle(AnonRateThrottle):
+    scope = "support_faq"
     rate = "30/minute"
 
 
 class TicketThrottle(AnonRateThrottle):
+    scope = "support_ticket"
     rate = "5/minute"
 
 
@@ -41,12 +43,12 @@ def _matches(query, item):
     if not q_words:
         return True
     text = _normalize(f"{item.question} {item.keywords} {item.answer}")
-    text_words = text.split()
+    text_words = [w for w in text.split() if len(w) >= 3]
     for qw in q_words:
         if qw in text:
             continue
         stem = _stem(qw)
-        if not any(tw.startswith(stem) or stem.startswith(tw) for tw in text_words):
+        if not any(tw.startswith(stem) for tw in text_words):
             return False
     return True
 
