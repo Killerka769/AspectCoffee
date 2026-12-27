@@ -42,6 +42,7 @@
   <div class="mini-cart__head">
     <h3>Корзина</h3>
     <span>{{ cart.total_items }} {{ cart.total_items|ru_plural:"товар,товара,товаров" }}</span>
+    <button type="button" class="mini-cart__close" aria-label="Закрыть корзину" @click="cartOpen = false" style="margin-left:auto;background:none;border:0;color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;font-size:24px;line-height:1;padding:4px 8px;cursor:pointer;">×</button>
   </div>
 
   {% if cart and cart.items.all %}
