@@ -584,6 +584,7 @@ html body .aspect-backdrop {
   z-index: 210;
   transition: opacity .2s ease;
 }
+html body #header.aspect-header.search-open { z-index: 220 !important; }
 
 /* ---------- 7. МИНИ-КОРЗИНА ---------- */
 html body .mobile-mini-cart {
@@ -1035,8 +1036,9 @@ html body #header .header-enter {
     min-height: 52px;
   }
   html body .aspect-header__logo img {
-    height: 24px !important;
-    max-width: 92px !important;
+    height: 38px !important;
+    width: auto !important;
+    max-width: none !important;
   }
   html body .aspect-header__icons {
     gap: 0 !important;
@@ -1056,7 +1058,7 @@ html body #header .header-enter {
     gap: 12px;
     min-height: 60px;
   }
-  html body .aspect-header__logo img { height: 30px; }
+  html body .aspect-header__logo img { height: 38px; width: auto; }
   html body .aspect-header__icons { gap: 2px; }
   html body .aspect-header__icons .icon-btn { width: 38px; height: 38px; }
   html body .aspect-header__icons .icon-btn svg { width: 20px; height: 20px; }

@@ -1658,8 +1658,8 @@
     max-width: none !important;
     height: 100dvh !important;
     max-height: 100dvh !important;
-    display: flex !important;
-    flex-direction: column !important;
+    display: flex;
+    flex-direction: column;
     border-radius: 24px 24px 0 0 !important;
     padding: 8px 8px 12px !important;
   }

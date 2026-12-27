@@ -139,9 +139,9 @@
 <link href="{% static 'css/tailwind.css' %}?v=20261104-1" rel="stylesheet"/>
 <link href="{% static 'asset/css/custom.css' %}?v=20260729-2" rel="stylesheet"/>
 <link href="{% static 'css/theme_update.css' %}?v=20260729-1" rel="stylesheet"/>
-<link href="{% static 'css/mobile_app.css' %}?v=20261227-1" rel="stylesheet"/>
+<link href="{% static 'css/mobile_app.css' %}?v=20261228-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-brand.css' %}?v=20261104-2" rel="stylesheet"/>
-<link href="{% static 'css/aspect-redesign.css' %}?v=20261227-2" rel="stylesheet"/>
+<link href="{% static 'css/aspect-redesign.css' %}?v=20261228-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-stage3.css' %}?v=20261226-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-motion.css' %}?v=20261104-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-forms-pages.css' %}?v=20261119-7" rel="stylesheet"/>
@@ -893,7 +893,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
         <button class="sup-form__btn" @click="checkOrder()">Проверить заказ</button>
       </div>
 
-      <div class="sup-ticket-form" x-show="mode === 'ticket'">
+      <div class="sup-ticket-form" x-show="showForm">
         <input x-model="ticketName" placeholder="Ваше имя">
         <input x-model="ticketContact" placeholder="Телефон, email или Telegram">
         <input x-model="ticketOrder" placeholder="Номер заказа (необязательно)">
@@ -905,7 +905,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
       <div class="sup-contact-menu" x-show="contactMenu">
         <a href="https://t.me/aspect_coffee" target="_blank" rel="noopener">Telegram</a>
         <a :href="whatsappUrl" target="_blank" rel="noopener">WhatsApp</a>
-        <button @click="contactMenu = false; mode = 'ticket'">Написать менеджеру</button>
+        <button @click="contactMenu = false; showForm = true">Написать менеджеру</button>
       </div>
 
       <div class="sup-input">
@@ -929,7 +929,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 .sup-window__sub{margin:2px 0 0;font-size:11px;opacity:.72}
 .sup-window__close{background:none;border:0;color:#E7E1D2;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
 .sup-window__body{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.sup-messages{flex:1 1 auto;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sup-messages{flex:1 1 auto;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
 .sup-msg{max-width:85%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45}
 .sup-msg--bot{align-self:flex-start;background:#F0F2F0;color:#163020}
 .sup-msg--user{align-self:flex-end;background:#163020;color:#E7E1D2}
@@ -962,6 +962,7 @@ function supportWidget() {
     trackNumber: '', orderNumber: '', contact: '',
     ticketName: '', ticketContact: '', ticketOrder: '', ticketMessage: '', website: '',
     contactMenu: false,
+    showForm: false,
     whatsappUrl: 'https://api.whatsapp.com/send?phone=79882919392',
     init() {
       fetch('/api/support/faq/').then(r => r.json()).then(d => { this.featured = d.featured || []; }).catch(() => {});
@@ -998,7 +999,7 @@ function supportWidget() {
       fd.set('order_number', this.ticketOrder); fd.set('message', this.ticketMessage);
       fd.set('website', this.website);
       fetch('/api/support/ticket/', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
-        if (d.ok) { this.addBot('Спасибо! Обращение отправлено — менеджер свяжется с вами.'); this.mode = 'chat'; this.ticketMessage = ''; }
+        if (d.ok) { this.addBot('Спасибо! Обращение отправлено — менеджер свяжется с вами.'); this.showForm = false; this.ticketMessage = ''; }
         else this.addBot(d.detail || 'Ошибка. Проверьте заполнение полей.');
       }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
     },
