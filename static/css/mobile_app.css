@@ -47,6 +47,10 @@
   .header-mobile-cart-count.has-items {
     transform: scale(1);
   }
+  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
 
   /* Keep the compact icon bar in place while the menu is open. */
   #header.open-menu .header-group {
