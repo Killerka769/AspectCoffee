@@ -476,6 +476,23 @@ def credit_card_binding_compensation(binding_id, description="Компенсац
         return {"status": "compensated"}
 
 
+def _has_recent_card_binding_credit(user):
+    """Было ли начисление за привязку карты за последние 30 дней."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.payments.gateway import CARD_BINDING_CREDIT_WINDOW_DAYS
+    from apps.users.models import BonusTransaction
+
+    return BonusTransaction.objects.filter(
+        user=user,
+        type=BonusTransaction.TYPE_ADJUST,
+        description__icontains="привязки карты",
+        created_at__gte=timezone.now() - timedelta(days=CARD_BINDING_CREDIT_WINDOW_DAYS),
+    ).exists()
+
+
 def apply_verified_card_binding(values):
     """Связать сохранённую карту с пользователем после подтверждённого платежа."""
     from apps.payments.gateway import card_binding_amount
@@ -568,7 +585,11 @@ def apply_verified_card_binding(values):
 
             from apps.payments.gateway import card_binding_auto_refund
 
-            if card_binding_auto_refund():
+            # Проверочные 10 ₽ зачисляем на баланс только если за последние 30 дней
+            # у пользователя не было начислений за привязку карты. Иначе — автовозврат.
+            should_refund = card_binding_auto_refund() or _has_recent_card_binding_credit(user)
+
+            if should_refund:
                 binding.refund_status = CardBinding.REFUND_PENDING
             else:
                 _credit_card_binding_balance(binding, user, "Зачисление проверочной суммы привязки карты")
@@ -579,7 +600,7 @@ def apply_verified_card_binding(values):
             result["updated"] = True
             result["reason"] = "succeeded"
 
-            if card_binding_auto_refund():
+            if should_refund:
                 from apps.payments.tasks import refund_card_binding
 
                 transaction.on_commit(lambda: refund_card_binding.delay(binding.pk))

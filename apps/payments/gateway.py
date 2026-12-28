@@ -16,6 +16,12 @@ SERVICE_BALANCE = "balance_topup"
 SERVICE_RECURRING = "recurring_order"
 SERVICE_CARD_BINDING = "card_binding"
 
+# Лимиты привязки карт (защита от накрутки транзакций/комиссий ЮKassa).
+MAX_SAVED_CARDS = 4
+CARD_BINDING_ATTEMPTS_24H = 2
+CARD_BINDING_ATTEMPTS_30D = 5
+CARD_BINDING_CREDIT_WINDOW_DAYS = 30
+
 # Official notification sources: https://yookassa.ru/developers/using-api/webhooks
 YOOKASSA_NETWORKS = tuple(
     ipaddress.ip_network(item)
@@ -503,4 +509,22 @@ def card_binding_refund_payload(binding):
         "amount": amount_payload(binding.amount),
         "payment_id": binding.payment_id,
     }
+
+
+def card_binding_limit_error(user):
+    """Возвращает сообщение об ошибке при превышении лимитов привязки карт, иначе None."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.users.models import CardBinding, SavedCard
+
+    if SavedCard.objects.filter(user=user).count() >= MAX_SAVED_CARDS:
+        return "Можно привязать не более 4 карт. Удалите неиспользуемую карту, чтобы добавить новую."
+    now = timezone.now()
+    if CardBinding.objects.filter(user=user, created_at__gte=now - timedelta(hours=24)).count() >= CARD_BINDING_ATTEMPTS_24H:
+        return "Слишком много попыток привязки карты. Попробуйте позже."
+    if CardBinding.objects.filter(user=user, created_at__gte=now - timedelta(days=30)).count() >= CARD_BINDING_ATTEMPTS_30D:
+        return "Слишком много попыток привязки карты за последний месяц. Попробуйте позже."
+    return None
 

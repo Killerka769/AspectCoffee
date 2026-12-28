@@ -1061,6 +1061,13 @@ def add_payment_method(request):
     if request.method != "POST":
         return redirect("users:payment_methods")
 
+    from apps.payments.gateway import card_binding_limit_error
+
+    limit_error = card_binding_limit_error(request.user)
+    if limit_error:
+        messages.error(request, limit_error)
+        return redirect("users:payment_methods")
+
     from apps.payments.gateway import (
         create_card_binding_payment,
         credentials_configured,

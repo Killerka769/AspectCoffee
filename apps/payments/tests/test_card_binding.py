@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.test import TestCase, override_settings
 
+from apps.payments.gateway import card_binding_limit_error
 from apps.payments.services import (
     apply_verified_card_binding,
     apply_verified_notification,
@@ -157,3 +158,32 @@ class CardBindingTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.balance, Decimal("10.00"))
         self.assertEqual(BonusTransaction.objects.count(), 1)
+
+    def test_card_limit_blocks_more_than_4_cards(self):
+        for i in range(4):
+            SavedCard.objects.create(
+                user=self.user,
+                payment_method_id=f"saved-method-{i}",
+                card_last4="4242",
+            )
+
+        error = card_binding_limit_error(self.user)
+
+        self.assertIn("не более 4 карт", error)
+
+    def test_repeated_binding_within_30_days_refunds_instead_of_credit(self):
+        binding = self._binding()
+        BonusTransaction.objects.create(
+            user=self.user,
+            type=BonusTransaction.TYPE_ADJUST,
+            amount=Decimal("10.00"),
+            description="Зачисление проверочной суммы привязки карты",
+        )
+
+        result = apply_verified_card_binding(self._values())
+
+        self.assertEqual(result["reason"], "succeeded")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("0.00"))
+        binding.refresh_from_db()
+        self.assertEqual(binding.refund_status, CardBinding.REFUND_PENDING)
