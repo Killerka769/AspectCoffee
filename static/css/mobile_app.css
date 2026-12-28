@@ -33,9 +33,7 @@
     height: 18px;
     min-width: 18px;
     padding: 0;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    background: #000;
+    background: #163020;
     border: 2px solid #fff;
     border-radius: 9px;
     font-size: 11px;
@@ -47,9 +45,21 @@
   .header-mobile-cart-count.has-items {
     transform: scale(1);
   }
-  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count {
+  /* Высокоспецифичная пара фон + текст: цвета никогда не совпадают. */
+  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count,
+  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count span {
+    background-color: #163020 !important;
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
+  }
+  /* Тёмная тема (класс .dark / атрибут data-theme): белый круг, тёмно-зелёная цифра. */
+  html body.dark .aspect-header__icons .header-cart__btn .header-mobile-cart-count,
+  html body.dark .aspect-header__icons .header-cart__btn .header-mobile-cart-count span,
+  html body[data-theme="dark"] .aspect-header__icons .header-cart__btn .header-mobile-cart-count,
+  html body[data-theme="dark"] .aspect-header__icons .header-cart__btn .header-mobile-cart-count span {
+    background-color: #ffffff !important;
+    color: #163020 !important;
+    -webkit-text-fill-color: #163020 !important;
   }
 
   /* Keep the compact icon bar in place while the menu is open. */
@@ -293,6 +303,16 @@
 
 @media (min-width: 1100px) {
   .header-mobile-cart-count { display: none !important; }
+}
+
+/* Системная тёмная тема (browser prefers-color-scheme): белый круг, тёмно-зелёная цифра. */
+@media (prefers-color-scheme: dark) {
+  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count,
+  html body .aspect-header__icons .header-cart__btn .header-mobile-cart-count span {
+    background-color: #ffffff !important;
+    color: #163020 !important;
+    -webkit-text-fill-color: #163020 !important;
+  }
 }
 
 @media (max-width: 767px) {
