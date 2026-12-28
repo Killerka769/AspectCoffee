@@ -21,6 +21,7 @@ class TicketThrottle(AnonRateThrottle):
 
 
 FUZZY_THRESHOLD = 0.78
+SHORT_WORD_THRESHOLD = 0.85
 
 _SUFFIXES = [
     "ость", "ами", "ями", "ах", "ях", "ой", "ей", "ый", "ий", "ая", "яя",
@@ -58,6 +59,46 @@ def _fuzzy_ratio(q_words, text_words):
     return best
 
 
+def _ratio_threshold(word):
+    """Порог нечёткого сравнения по длине слова."""
+    if len(word) <= 2:
+        return 1.0  # 1–2 буквы — только точное совпадение
+    if len(word) <= 6:
+        return SHORT_WORD_THRESHOLD
+    return FUZZY_THRESHOLD
+
+
+def _fuzzy_ratio_gated(q_words, text_words):
+    """Средняя похожесть слов запроса на слова текста.
+
+    Каждое слово должно пройти свой порог по длине, иначе его вклад = 0.
+    Возвращает 0.0, если ни одно слово запроса не совпало.
+    """
+    if not q_words:
+        return 0.0
+    total = 0.0
+    matched = 0
+    for qw in q_words:
+        threshold = _ratio_threshold(qw)
+        r = 0.0
+        if threshold >= 1.0:
+            if qw in text_words:
+                r = 1.0
+        else:
+            for tw in text_words:
+                ratio = difflib.SequenceMatcher(None, qw, tw).ratio()
+                if ratio > r:
+                    r = ratio
+            if r < threshold:
+                r = 0.0
+        if r > 0:
+            matched += 1
+            total += r
+    if matched == 0:
+        return 0.0
+    return total / len(q_words)
+
+
 def _exact_match(q_words, text, text_words):
     for qw in q_words:
         if qw in text:
@@ -70,23 +111,35 @@ def _exact_match(q_words, text, text_words):
 
 
 def _search_faq(query, items):
-    """Возвращает (exact_matches, fuzzy_matches)."""
+    """Возвращает (exact, fuzzy, weak, has_strong).
+
+    exact/fuzzy — совпадения по question+keywords; weak — слабый вторичный
+    вес по answer (учитывается только для запросов из 2+ слов).
+    """
     q_words = _words(query)
     if not q_words:
-        return [], []
-    exact_matches = []
-    fuzzy_matches = []
+        return [], [], [], False
+    single_word = len(q_words) == 1
+    exact, fuzzy, weak = [], [], []
     for item in items:
-        text = _normalize(f"{item.question} {item.keywords} {item.answer}")
-        text_words = _words(text, min_len=3)
-        if _exact_match(q_words, text, text_words):
-            exact_matches.append(item)
+        primary = _normalize(f"{item.question} {item.keywords}")
+        primary_words = _words(primary, min_len=3)
+        if _exact_match(q_words, primary, primary_words):
+            exact.append(item)
             continue
-        ratio = _fuzzy_ratio(q_words, text_words)
-        if ratio >= FUZZY_THRESHOLD:
-            fuzzy_matches.append((ratio, item))
-    fuzzy_matches.sort(key=lambda x: -x[0])
-    return exact_matches, [item for _, item in fuzzy_matches]
+        ratio = _fuzzy_ratio_gated(q_words, primary_words)
+        if ratio > 0:
+            fuzzy.append((ratio, item))
+            continue
+        if not single_word:
+            answer_words = _words(_normalize(item.answer), min_len=3)
+            a_ratio = _fuzzy_ratio_gated(q_words, answer_words)
+            if a_ratio > 0:
+                weak.append((a_ratio, item))
+    fuzzy.sort(key=lambda x: -x[0])
+    weak.sort(key=lambda x: -x[0])
+    has_strong = bool(exact or fuzzy)
+    return exact, [i for _, i in fuzzy], [i for _, i in weak], has_strong
 
 
 def _nearest(query, items, n=3):
@@ -119,10 +172,18 @@ class FaqView(APIView):
         q = (request.GET.get("q") or "").strip()
         items = list(FaqBotItem.objects.filter(is_active=True).order_by("order", "id"))
         if q:
-            exact, fuzzy = _search_faq(q, items)
-            results = [_serialize_faq(i) for i in (exact + fuzzy)][:10]
+            exact, fuzzy, weak, has_strong = _search_faq(q, items)
+            candidates = exact + fuzzy
+            if not has_strong:
+                candidates += weak
+            results = candidates[:10]
+            if results and has_strong:
+                # Не смешиваем интенты: оставляем карточки только с тем же
+                # действием, что и у самого релевантного ответа.
+                best_action = results[0].action or ""
+                results = [results[0]] + [i for i in results[1:] if (i.action or "") == best_action]
             if results:
-                return Response({"query": q, "results": results})
+                return Response({"query": q, "results": [_serialize_faq(i) for i in results]})
             suggestions = [_serialize_faq(i) for i in _nearest(q, items, 3)]
             return Response({
                 "query": q,

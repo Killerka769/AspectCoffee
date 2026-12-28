@@ -646,6 +646,12 @@ html body .mini-cart__head h3 {
   letter-spacing: .12em !important;
 }
 html body .mini-cart__head h3::after { display: none; }
+html body .mini-cart__head,
+html body .mini-cart__close {
+  position: relative !important;
+  z-index: 10 !important;
+  pointer-events: auto !important;
+}
 html body .mini-cart__head span,
 html body .mini-cart__body p,
 html body .mini-cart__foot p { margin: 0; color: rgba(255,255,255,.62); font-size: 13px; }

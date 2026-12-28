@@ -104,3 +104,24 @@ class MiniAiFaqTests(TestCase):
         data = resp.json()
         self.assertTrue(data.get("fallback"))
         self.assertIn("suggestions", data)
+
+    def test_greeting_single_answer_no_action_mix(self):
+        resp = self.client.get("/api/support/faq/?q=Привет")
+        data = resp.json()
+        results = data.get("results", [])
+        self.assertTrue(results)
+        self.assertEqual(results[0]["question"].lower(), "привет")
+        self.assertEqual(results[0].get("action") or "", "")
+        for r in results:
+            self.assertEqual(r.get("action") or "", "")
+
+    def test_single_word_does_not_match_answer_fuzzy(self):
+        resp = self.client.get("/api/support/faq/?q=Привет")
+        results = resp.json().get("results", [])
+        self.assertFalse(any("СДЭК" in r.get("answer", "") for r in results))
+
+    def test_track_intent_does_not_mix_ticket(self):
+        resp = self.client.get("/api/support/faq/?q=где моя посылка")
+        results = resp.json().get("results", [])
+        self.assertTrue(any(r.get("action") == "open_track" for r in results))
+        self.assertFalse(any(r.get("action") == "open_ticket" for r in results))

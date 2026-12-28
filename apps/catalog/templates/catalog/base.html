@@ -141,7 +141,7 @@
 <link href="{% static 'css/theme_update.css' %}?v=20260729-1" rel="stylesheet"/>
 <link href="{% static 'css/mobile_app.css' %}?v=20261228-3" rel="stylesheet"/>
 <link href="{% static 'css/aspect-brand.css' %}?v=20261104-2" rel="stylesheet"/>
-<link href="{% static 'css/aspect-redesign.css' %}?v=20261228-2" rel="stylesheet"/>
+<link href="{% static 'css/aspect-redesign.css' %}?v=20261228-4" rel="stylesheet"/>
 <link href="{% static 'css/aspect-stage3.css' %}?v=20261226-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-motion.css' %}?v=20261104-1" rel="stylesheet"/>
 <link href="{% static 'css/aspect-forms-pages.css' %}?v=20261119-7" rel="stylesheet"/>
@@ -997,11 +997,22 @@ function supportWidget() {
         }
         const res = d.results || [];
         if (res.length) {
-          res.forEach(i => {
-            this.addBot(i.answer, { button_text: i.button_text, button_url: i.button_url });
-            if (i.action === 'open_ticket') this.activePanel = 'ticket';
-            else if (i.action === 'open_track') this.activePanel = 'track';
+          const top = res[0];
+          const suggestions = res.slice(1, 4).map(i => ({
+            id: i.id,
+            question: i.question,
+            answer: i.answer,
+            button_text: i.button_text,
+            button_url: i.button_url,
+            action: i.action
+          }));
+          this.addBot(top.answer, {
+            button_text: top.button_text,
+            button_url: top.button_url,
+            suggestions: suggestions
           });
+          if (top.action === 'open_ticket') this.activePanel = 'ticket';
+          else if (top.action === 'open_track') this.activePanel = 'track';
         } else {
           this.addBot('Не нашёл ответ. Уточните вопрос или свяжитесь с поддержкой.');
         }
