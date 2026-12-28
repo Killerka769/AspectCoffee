@@ -1,9 +1,13 @@
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
-from apps.payments.services import apply_verified_card_binding, apply_verified_notification
-from apps.users.models import CardBinding, SavedCard, User
+from apps.payments.services import (
+    apply_verified_card_binding,
+    apply_verified_notification,
+    credit_card_binding_compensation,
+)
+from apps.users.models import BonusTransaction, CardBinding, SavedCard, User
 
 
 class CardBindingTests(TestCase):
@@ -100,3 +104,56 @@ class CardBindingTests(TestCase):
 
         self.assertEqual(result["reason"], "succeeded")
         self.assertEqual(SavedCard.objects.count(), 1)
+
+    def test_credit_creates_bonus_transaction(self):
+        binding = self._binding()
+
+        result = apply_verified_card_binding(self._values())
+
+        self.assertEqual(result["reason"], "succeeded")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("10.00"))
+        txn = BonusTransaction.objects.get(user=self.user)
+        self.assertEqual(txn.type, BonusTransaction.TYPE_ADJUST)
+        self.assertEqual(txn.amount, Decimal("10.00"))
+        self.assertIn("привязки карты", txn.description)
+        binding.refresh_from_db()
+        self.assertEqual(binding.refund_status, CardBinding.REFUND_COMPENSATED)
+
+    @override_settings(YOOKASSA_CARD_BINDING_AUTO_REFUND=True)
+    def test_auto_refund_sets_pending_and_does_not_credit(self):
+        self._binding()
+
+        result = apply_verified_card_binding(self._values())
+
+        self.assertEqual(result["reason"], "succeeded")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("0.00"))
+        self.assertEqual(BonusTransaction.objects.count(), 0)
+        binding = CardBinding.objects.get(payment_id="card-binding-payment-1")
+        self.assertEqual(binding.refund_status, CardBinding.REFUND_PENDING)
+
+    def test_compensation_fallback_credits_balance(self):
+        binding = self._binding()
+
+        result = credit_card_binding_compensation(binding.pk)
+
+        self.assertEqual(result["status"], "compensated")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("10.00"))
+        txn = BonusTransaction.objects.get(user=self.user)
+        self.assertEqual(txn.type, BonusTransaction.TYPE_ADJUST)
+        self.assertIn("Компенсация проверки привязки карты", txn.description)
+        binding.refresh_from_db()
+        self.assertEqual(binding.refund_status, CardBinding.REFUND_COMPENSATED)
+
+    def test_compensation_is_idempotent(self):
+        binding = self._binding()
+        credit_card_binding_compensation(binding.pk)
+
+        result = credit_card_binding_compensation(binding.pk)
+
+        self.assertEqual(result["status"], "already_compensated")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.balance, Decimal("10.00"))
+        self.assertEqual(BonusTransaction.objects.count(), 1)

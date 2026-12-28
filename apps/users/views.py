@@ -147,8 +147,20 @@ def profile(request):
         messages.success(request, "Данные сохранены")
         return redirect("users:profile")
 
+    from apps.payments.gateway import card_binding_auto_refund
+    from apps.users.models import SavedCard
+
     addresses = request.user.addresses.all() if request.user.is_authenticated else []
-    return render(request, "users/profile.html", {"section": "profile", "addresses": addresses})
+    cards = (
+        SavedCard.objects.filter(user=request.user).order_by("-is_default", "-created_at")
+        if request.user.is_authenticated else []
+    )
+    return render(request, "users/profile.html", {
+        "section": "profile",
+        "addresses": addresses,
+        "cards": cards,
+        "card_binding_auto_refund": card_binding_auto_refund(),
+    })
 
 
 @login_required
@@ -1017,14 +1029,30 @@ def topup_balance(request):
 
 @login_required
 def payment_methods_view(request):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.payments.gateway import card_binding_auto_refund
     from apps.users.models import CardBinding, SavedCard
 
     cards = SavedCard.objects.filter(user=request.user).order_by("-is_default", "-created_at")
-    pending_binding = CardBinding.objects.filter(user=request.user, status="pending").exists()
+    # Плашка «Привязка проверяется» не должна висеть вечно: скрываем её,
+    # если карта уже привязана или проверочный платёж устарел (таймаут).
+    cutoff = timezone.now() - timedelta(minutes=15)
+    pending_binding = (
+        CardBinding.objects.filter(
+            user=request.user,
+            status=CardBinding.STATUS_PENDING,
+            created_at__gte=cutoff,
+        ).exists()
+        and not cards.exists()
+    )
     return render(request, "users/payment_methods.html", {
         "section": "payment_methods",
         "cards": cards,
         "pending_binding": pending_binding,
+        "card_binding_auto_refund": card_binding_auto_refund(),
     })
 
 

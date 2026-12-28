@@ -296,6 +296,47 @@
   letter-spacing: .04em;
   color: #000;
 }
+.asp-card-add-form { display: contents; }
+.asp-profile__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 130px;
+  padding: 20px 22px;
+  background: #F4F6F4;
+  border: 1px solid #E5E8E5;
+  border-radius: 8px;
+}
+.asp-profile__card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.asp-profile__card-brand {
+  font-family: "Roboto Condensed", Arial, sans-serif;
+  font-weight: 900;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #000;
+}
+.asp-profile__card-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #2A4A34;
+  background: #E8EEE8;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.asp-profile__card-number {
+  font-family: "Roboto Condensed", Arial, sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: .1em;
+  color: #000;
+}
+.asp-profile__card-expiry { font-size: 12px; color: #5A5A5A; }
+.asp-profile__card-link { font-size: 13px; font-weight: 600; color: #2A4A34; text-decoration: none; }
+.asp-profile__card-link:hover { text-decoration: underline; }
 .asp-profile__hint {
   font-size: 12px;
   color: #5A5A5A;
@@ -649,12 +690,27 @@
   <div class="asp-profile__section">
     <h2 class="asp-profile__section-title">Карты</h2>
     <div class="asp-cards-grid">
-      <button type="button" class="asp-card-add">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        <span>Новая карта</span>
-      </button>
+      {% for card in cards %}
+      <div class="asp-profile__card">
+        <div class="asp-profile__card-top">
+          <span class="asp-profile__card-brand">{{ card.card_type|default:"Карта" }}</span>
+          {% if card.is_default %}<span class="asp-profile__card-badge">Основная</span>{% endif %}
+        </div>
+        <div class="asp-profile__card-number">•••• {{ card.card_last4 }}</div>
+        {% if card.expiry_display %}<div class="asp-profile__card-expiry">Срок действия: {{ card.expiry_display }}</div>{% endif %}
+        <a href="{% url 'users:payment_methods' %}" class="asp-profile__card-link">Управлять картами</a>
+      </div>
+      {% endfor %}
+
+      <form method="post" action="{% url 'users:add_payment_method' %}" class="asp-card-add-form">
+        {% csrf_token %}
+        <button type="submit" class="asp-card-add">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Новая карта</span>
+        </button>
+      </form>
     </div>
-    <p class="asp-profile__hint">Для проверки карты спишется 10&nbsp;₽ и зачислится на внутренний счёт.</p>
+    <p class="asp-profile__hint">{% if card_binding_auto_refund %}Для проверки карты спишется 10&nbsp;₽ и вернётся на карту.{% else %}Для проверки карты спишется 10&nbsp;₽ и зачислится на внутренний счёт.{% endif %}</p>
   </div>
 
 </div>

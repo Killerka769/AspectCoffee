@@ -20,7 +20,7 @@
   position: relative;
 }
 .asp-cards__title::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 40px; height: 3px; background: #2A4A34; }
-.asp-cards__note { font-size: 13px; color: #5A5A5A; line-height: 1.6; margin: 0; }
+.asp-cards__note { font-size: 13px; color: #5A5A5A; line-height: 1.6; margin: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
 .asp-cards__add {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 14px 22px; border: 0; border-radius: 12px; background: #2A4A34; color: #fff;
@@ -78,7 +78,7 @@
   </div>
   {% else %}
   <div class="asp-cards__empty">
-    <p class="asp-cards__note">Пока нет привязанных карт. Нажмите «Привязать карту» — спишем проверочные 10 ₽ и сразу зачислим их на ваш внутренний счёт.</p>
+    <p class="asp-cards__note">Пока нет привязанных карт. Нажмите «Привязать карту» — {% if card_binding_auto_refund %}спишем проверочные 10 ₽ и вернём их на карту{% else %}спишем проверочные 10 ₽ и сразу зачислим их на ваш внутренний счёт{% endif %}.</p>
   </div>
   {% endif %}
 

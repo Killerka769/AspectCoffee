@@ -569,6 +569,19 @@ class CardBinding(models.Model):
         (STATUS_CANCELLED, "Отменена"),
     ]
 
+    REFUND_NONE = "none"
+    REFUND_PENDING = "pending"
+    REFUND_REFUNDED = "refunded"
+    REFUND_COMPENSATED = "compensated"
+    REFUND_FAILED = "failed"
+    REFUND_CHOICES = [
+        (REFUND_NONE, "Не требуется"),
+        (REFUND_PENDING, "Ожидает возврата"),
+        (REFUND_REFUNDED, "Возвращена на карту"),
+        (REFUND_COMPENSATED, "Зачислена на баланс"),
+        (REFUND_FAILED, "Ошибка возврата"),
+    ]
+
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -583,6 +596,11 @@ class CardBinding(models.Model):
         "Статус", max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True,
     )
     error_message = models.TextField("Ошибка", blank=True)
+    refund_status = models.CharField(
+        "Статус возврата проверочной суммы", max_length=20,
+        choices=REFUND_CHOICES, default=REFUND_NONE, blank=True, db_index=True,
+    )
+    yookassa_refund_id = models.CharField("ID возврата ЮKassa", max_length=100, blank=True)
     created_at = models.DateTimeField("Создано", auto_now_add=True)
     updated_at = models.DateTimeField("Обновлено", auto_now=True)
 

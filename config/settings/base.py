@@ -285,6 +285,9 @@ YOOKASSA_VAT_CODE = config("YOOKASSA_VAT_CODE", default=1, cast=int)
 YOOKASSA_TAX_SYSTEM_CODE = config("YOOKASSA_TAX_SYSTEM_CODE", default=0, cast=int)
 # Проверочная сумма (₽), списываемая при привязке карты и зачисляемая на внутренний счёт.
 YOOKASSA_CARD_BINDING_AMOUNT = config("YOOKASSA_CARD_BINDING_AMOUNT", default="10.00")
+# Автоматический возврат проверочной суммы на карту (Refund.create).
+# Если False — проверочная сумма сразу зачисляется на внутренний баланс.
+YOOKASSA_CARD_BINDING_AUTO_REFUND = config("YOOKASSA_CARD_BINDING_AUTO_REFUND", default=False, cast=bool)
 CDEK_CLIENT_ID = config("CDEK_CLIENT_ID", default="")
 CDEK_CLIENT_SECRET = config("CDEK_CLIENT_SECRET", default="")
 CDEK_TEST_MODE = config("CDEK_TEST_MODE", default=False, cast=bool)

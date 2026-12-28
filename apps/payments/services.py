@@ -443,6 +443,39 @@ def sync_balance_transaction(tx):
     )
 
 
+def _credit_card_binding_balance(binding, user, description):
+    """Зачислить проверочную сумму на внутренний баланс и зафиксировать операцию."""
+    from apps.users.models import BonusTransaction, CardBinding
+
+    user.balance = (user.balance or Decimal("0")) + binding.amount
+    user.save(update_fields=["balance"])
+    BonusTransaction.objects.create(
+        user=user,
+        type=BonusTransaction.TYPE_ADJUST,
+        amount=binding.amount,
+        description=description,
+    )
+    binding.refund_status = CardBinding.REFUND_COMPENSATED
+
+
+def credit_card_binding_compensation(binding_id, description="Компенсация проверки привязки карты"):
+    """Зачислить проверочную сумму на баланс после неудачного возврата (fallback)."""
+    from apps.users.models import CardBinding, User
+
+    with transaction.atomic():
+        binding = CardBinding.objects.select_for_update().filter(pk=binding_id).first()
+        if binding is None:
+            return {"status": "not_found"}
+        if binding.refund_status == CardBinding.REFUND_COMPENSATED:
+            return {"status": "already_compensated"}
+        user = User.objects.select_for_update().filter(pk=binding.user_id).first()
+        if user is None:
+            return {"status": "user_not_found"}
+        _credit_card_binding_balance(binding, user, description)
+        binding.save(update_fields=["refund_status", "updated_at"])
+        return {"status": "compensated"}
+
+
 def apply_verified_card_binding(values):
     """Связать сохранённую карту с пользователем после подтверждённого платежа."""
     from apps.payments.gateway import card_binding_amount
@@ -533,14 +566,23 @@ def apply_verified_card_binding(values):
                 card.is_default = True
                 card.save(update_fields=["is_default", "updated_at"])
 
-            user.balance = (user.balance or Decimal("0")) + binding.amount
-            user.save(update_fields=["balance"])
+            from apps.payments.gateway import card_binding_auto_refund
+
+            if card_binding_auto_refund():
+                binding.refund_status = CardBinding.REFUND_PENDING
+            else:
+                _credit_card_binding_balance(binding, user, "Зачисление проверочной суммы привязки карты")
 
             binding.status = CardBinding.STATUS_SUCCEEDED
             binding.error_message = ""
-            binding.save(update_fields=["status", "error_message", "updated_at"])
+            binding.save(update_fields=["status", "error_message", "refund_status", "updated_at"])
             result["updated"] = True
             result["reason"] = "succeeded"
+
+            if card_binding_auto_refund():
+                from apps.payments.tasks import refund_card_binding
+
+                transaction.on_commit(lambda: refund_card_binding.delay(binding.pk))
             return result
 
         if verified_status == "canceled":

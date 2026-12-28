@@ -118,6 +118,52 @@ def _sync_pending_balance_topups():
     return result
 
 
+@shared_task(bind=True, max_retries=5, default_retry_delay=300)
+def refund_card_binding(self, binding_id: int):
+    """Возврат проверочной суммы привязки карты; при неудаче — зачисление на баланс."""
+    from apps.users.models import CardBinding
+
+    try:
+        binding = CardBinding.objects.get(pk=binding_id)
+    except CardBinding.DoesNotExist:
+        logger.warning("refund_card_binding: CardBinding #%s not found", binding_id)
+        return {"status": "not_found"}
+
+    if binding.refund_status == CardBinding.REFUND_REFUNDED:
+        return {"status": "already_refunded"}
+    if binding.refund_status == CardBinding.REFUND_COMPENSATED:
+        return {"status": "already_compensated"}
+
+    import uuid
+
+    from apps.payments.gateway import card_binding_refund_payload, configure_client
+
+    try:
+        yookassa = configure_client()
+        refund = yookassa.Refund.create(
+            card_binding_refund_payload(binding), str(uuid.uuid4()),
+        )
+    except Exception as exc:
+        logger.error(
+            "refund_card_binding: refund failed for binding #%s: %s", binding_id, exc,
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc)
+        # Возврат невозможен (недостаточный оборот / задолженность) — деньги клиента
+        # не должны зависнуть: зачисляем проверочную сумму на баланс.
+        from apps.payments.services import credit_card_binding_compensation
+
+        credit_card_binding_compensation(binding_id)
+        return {"status": "compensated"}
+
+    with transaction.atomic():
+        binding.refund_status = CardBinding.REFUND_REFUNDED
+        binding.yookassa_refund_id = refund.id
+        binding.save(update_fields=["refund_status", "yookassa_refund_id", "updated_at"])
+    logger.info("Card binding #%s refunded: refund_id=%s", binding_id, refund.id)
+    return {"status": "refunded"}
+
+
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)
 def process_refund(self, order_id: int):
     """

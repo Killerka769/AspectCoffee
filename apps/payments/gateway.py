@@ -491,3 +491,16 @@ def create_card_binding_payment(user, return_url):
     )
     return confirmation_url
 
+
+def card_binding_auto_refund():
+    """Возвращать ли проверочную сумму на карту (Refund.create) вместо зачисления на баланс."""
+    return bool(getattr(settings, "YOOKASSA_CARD_BINDING_AUTO_REFUND", False))
+
+
+def card_binding_refund_payload(binding):
+    """Payload для полного возврата проверочного платежа привязки карты."""
+    return {
+        "amount": amount_payload(binding.amount),
+        "payment_id": binding.payment_id,
+    }
+
