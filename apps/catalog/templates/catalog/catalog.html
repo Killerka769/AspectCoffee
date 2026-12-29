@@ -8,6 +8,8 @@
 {% block og_title %}{% if current_category_obj %}{{ current_category_obj.h1|default:current_category_obj.name }}{% else %}Каталог кофе{% endif %} — Aspect Coffee{% endblock %}
 {% block twitter_title %}{% if current_category_obj %}{{ current_category_obj.h1|default:current_category_obj.name }}{% else %}Каталог кофе{% endif %} — Aspect Coffee{% endblock %}
 
+{% block robots_meta %}{% if has_active_filters or search_q or current_qfilter %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+
 {% block breadcrumb_json %}
 <script type="application/ld+json">
 {

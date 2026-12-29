@@ -12,6 +12,7 @@
 <meta name="description" content="{% block meta_description %}Aspect Coffee Roasters — интернет-магазин свежеобжаренного спешалти-кофе. Прямые закупки, открытое ценообразование, честная обжарка.{% endblock %}">
 <meta name="keywords" content="{% block meta_keywords %}кофе, интернет-магазин кофе, свежеобжаренный кофе, aspect coffee, купить кофе{% endblock %}">
 <link rel="canonical" href="{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
+{% block robots_meta %}{% endblock %}
 <meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="{{ site_settings.site_name|default:'Aspect Coffee' }}">
 <meta property="og:title" content="{% block og_title %}Aspect Coffee — Интернет-магазин свежеобжаренного кофе{% endblock %}">
@@ -69,6 +70,8 @@
 <link rel="icon" type="image/svg+xml" href="{% static 'asset/images/favicon-aspect.svg' %}">
 <link rel="manifest" href="{% static 'manifest.json' %}">
 <meta name="theme-color" content="#2A4A34">
+{% if yandex_verification_code %}<meta name="yandex-verification" content="{{ yandex_verification_code }}">{% endif %}
+{% if google_verification_code %}<meta name="google-site-verification" content="{{ google_verification_code }}">{% endif %}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -528,12 +531,12 @@ html body .aspect-header__icons .header-cart__btn:hover * {
         </li>
 
         <li class="aspect-header__nav-item" x-data="{ condOpen: false }" @mouseenter="condOpen = true" @mouseleave="condOpen = false">
-          <a href="/shipment-and-payment/" class="nav-title">
+          <a href="/delivery/" class="nav-title">
             Покупателям
             <svg class="nav-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M10.388 4.51 6.006 8.891 1.623 4.509" stroke="currentColor" stroke-width="1.7" fill="none" stroke-miterlimit="10"/></svg>
           </a>
           <ul class="aspect-header__submenu" :class="{ 'is-open': condOpen }">
-            <li><a href="/shipment-and-payment/">Доставка и оплата</a></li>
+            <li><a href="/delivery/">Доставка и оплата</a></li>
             <li><a href="/track/">Отследить заказ</a></li>
             <li><a href="/discount-system/">Система скидок</a></li>
             <li><a href="/return-money/">Возврат денег</a></li>
@@ -695,7 +698,7 @@ html body .aspect-header__icons .header-cart__btn:hover * {
 
     <div class="aspect-mobile-menu__section">
       <div class="aspect-mobile-menu__subtitle">Покупателям</div>
-      <a href="/shipment-and-payment/">Доставка и оплата</a>
+      <a href="/delivery/">Доставка и оплата</a>
       <a href="/discount-system/">Система скидок</a>
       <a href="/return-money/">Возврат денег</a>
       <a href="/faq/">Частые вопросы</a>

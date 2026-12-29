@@ -1,0 +1,56 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Доставка свежеобжаренного кофе по России{% endblock %}
+{% block meta_description %}Доставка свежеобжаренного кофе Aspect Coffee по всей России. Отправляем в день обжарки, сроки 3–5 дней, бесплатная доставка от 2500 ₽.{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}/delivery/{% endblock %}
+{% block og_url %}{{ request.scheme }}://{{ request.get_host }}/delivery/{% endblock %}
+{% block og_title %}Доставка свежеобжаренного кофе по России — Aspect Coffee{% endblock %}
+{% block og_description %}Отправляем кофе в день обжарки по всей России: сроки, стоимость и условия доставки Aspect Coffee.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .aspect-doc { background: #FFFFFF; padding-bottom: 80px; }
+  .aspect-doc__container { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+  .aspect-doc__crumbs { display: flex; align-items: center; gap: 8px; padding: 24px 0; font-size: 13px; color: #5A5A5A; }
+  .aspect-doc__crumbs a { color: #5A5A5A; text-decoration: none; }
+  .aspect-doc__crumbs a:hover { color: #2A4A34; }
+  .aspect-doc__crumbs .current { color: #000; font-weight: 600; }
+  .aspect-doc__hero { padding: 16px 0 40px; border-bottom: 1px solid #E5E8E5; margin-bottom: 40px; }
+  .aspect-doc__title { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: clamp(36px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.02em; text-transform: uppercase; color: #000; margin: 0 0 16px; }
+  .aspect-doc__lead { max-width: 640px; margin: 0; font-size: 17px; line-height: 1.55; color: #5A5A5A; }
+  .aspect-doc__body { font-size: 16px; line-height: 1.7; color: #3a3a3a; }
+  .aspect-doc__body h2 { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: 24px; text-transform: uppercase; color: #000; margin: 32px 0 12px; }
+  .aspect-doc__body p { margin: 0 0 14px; }
+  .aspect-doc__body ul { margin: 0 0 16px; padding-left: 20px; }
+  .aspect-doc__body li { margin-bottom: 6px; }
+  .aspect-doc__note { background: #F4F6F4; border-left: 3px solid #2A4A34; border-radius: 8px; padding: 16px 20px; margin-top: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="aspect-doc">
+  <div class="aspect-doc__container">
+    <nav class="aspect-doc__crumbs" aria-label="Хлебные крошки">
+      <a href="/">Главная</a><span>›</span><span class="current">Доставка</span>
+    </nav>
+    <header class="aspect-doc__hero">
+      <h1 class="aspect-doc__title">Доставка</h1>
+      <p class="aspect-doc__lead">Свежеобжаренный кофе отправляем по всей России — от Калининграда до Владивостока.</p>
+    </header>
+    <div class="aspect-doc__body">
+      <h2>Сроки и география</h2>
+      <p>Мы обжариваем кофе каждый день и отправляем заказы в день обжарки. По Москве и Санкт-Петербургу доставка занимает 1–3 дня, по остальным регионам России — 3–5 дней, в удалённые населённые пункты — до 10 дней.</p>
+      <h2>Способы доставки</h2>
+      <ul>
+        <li>Курьерская доставка до двери по городу;</li>
+        <li>СДЭК — до пункта выдачи или курьером до двери;</li>
+        <li>Почта России — для отдалённых регионов.</li>
+      </ul>
+      <h2>Стоимость</h2>
+      <p>Бесплатная доставка при заказе от 2500 ₽. Стоимость доставки при меньшей сумме рассчитывается автоматически при оформлении заказа в зависимости от города и способа доставки.</p>
+      <div class="aspect-doc__note">Свежеобжаренный кофе лучше всего раскрывается в течение 1–3 недель после обжарки. Мы отправляем зерно сразу после остывания, чтобы вы получили максимум вкуса и аромата.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

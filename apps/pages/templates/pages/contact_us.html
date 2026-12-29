@@ -3,6 +3,8 @@
 
 {% block title %}Контакты{% endblock %}
 {% block meta_description %}Контакты интернет-магазина Aspect Coffee. Телефон, email, адрес, социальные сети. Свяжитесь с нами любым удобным способом.{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}/contacts/{% endblock %}
+{% block og_url %}{{ request.scheme }}://{{ request.get_host }}/contacts/{% endblock %}
 
 {% block extra_css %}
 <style>

@@ -3,6 +3,10 @@
 
 {% block title %}{{ doc.title }}{% endblock %}
 {% block meta_description %}{{ doc.meta_description|default:doc.title }}{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}{% if canonical_path %}{{ canonical_path }}{% else %}{{ request.path }}{% endif %}{% endblock %}
+{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{% if canonical_path %}{{ canonical_path }}{% else %}{{ request.path }}{% endif %}{% endblock %}
+{% block og_title %}{{ doc.title }}{% endblock %}
+{% block og_description %}{{ doc.meta_description|default:doc.title }}{% endblock %}
 
 {% block extra_css %}
 <style>

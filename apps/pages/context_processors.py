@@ -65,16 +65,17 @@ def _seo_breadcrumbs(request):
         ("/reels", "Шортсы"),
         ("/faq", "FAQ"),
         ("/how-to-choose-coffee", "Как выбрать кофе"),
-        ("/shipment-and-payment", "Доставка и оплата"),
+        ("/delivery", "Доставка"),
+        ("/payment", "Оплата"),
         ("/discount-system", "Система скидок"),
         ("/return-money", "Возврат денег"),
         ("/coffee-in-office", "Кофе в офис"),
-        ("/contact-us", "Контакты"),
+        ("/contacts", "Контакты"),
         ("/partners", "Партнёрам"),
         ("/about", "О компании"),
         ("/privacy", "Политика конфиденциальности"),
         ("/user-agreement", "Пользовательское соглашение"),
-        ("/public-offer", "Публичная оферта"),
+        ("/offer", "Публичная оферта"),
         ("/sitemap", "Карта сайта"),
     )
     for prefix, name in sections:
@@ -85,6 +86,7 @@ def _seo_breadcrumbs(request):
 
 
 def site_chrome(request):
+    from django.conf import settings
     ctx = {
         "seo_breadcrumbs": _seo_breadcrumbs(request),
         "footer_links_company": [],
@@ -95,6 +97,8 @@ def site_chrome(request):
         "site_settings": None,
         "active_popup": _active_popup(request),
         "page_banners": _page_banners(request),
+        "yandex_verification_code": getattr(settings, "YANDEX_VERIFICATION_CODE", ""),
+        "google_verification_code": getattr(settings, "GOOGLE_VERIFICATION_CODE", ""),
     }
     # SiteLink model was removed — footer links are now hardcoded in the template.
     try:

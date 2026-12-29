@@ -3,6 +3,8 @@
 
 {% block title %}Доставка и оплата{% endblock %}
 {% block meta_description %}Условия доставки и способы оплаты Aspect Coffee. Доставка по России 3–5 дней, в удалённые регионы — до 10 дней. Оплата через СБП.{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}/delivery/{% endblock %}
+{% block og_url %}{{ request.scheme }}://{{ request.get_host }}/delivery/{% endblock %}
 
 {% block extra_css %}
 <style>

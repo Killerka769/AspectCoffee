@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, feeds
 app_name = "pages"
 urlpatterns = [
     path("about/", views.about, name="about"),
@@ -7,16 +7,20 @@ urlpatterns = [
     path("how-to-choose-coffee/", views.how_to_choose_coffee, name="how_to_choose_coffee"),
     path("grind-converter/", views.grind_converter, name="grind_converter"),
     path("shipment-and-payment/", views.shipment_and_payment, name="shipment_and_payment"),
+    path("delivery/", views.delivery, name="delivery"),
+    path("payment/", views.payment, name="payment"),
     path("discount-system/", views.discount_system, name="discount_system"),
     path("return-money/", views.return_money, name="return_money"),
     path("coffee-in-office/", views.coffee_in_office, name="coffee_in_office"),
     path("subscription/", views.subscription, name="subscription"),
     path("disabled/", views.disabled, name="disabled"),
     path("contact-us/", views.contact_us, name="contact_us"),
+    path("contacts/", views.contact_us, name="contacts"),
     path("partners/", views.partners, name="partners"),
     path("privacy/", views.legal_document, {"slug": "privacy"}, name="privacy"),
     path("user-agreement/", views.legal_document, {"slug": "user_agreement"}, name="user_agreement"),
     path("public-offer/", views.legal_document, {"slug": "public_offer"}, name="public_offer"),
+    path("offer/", views.legal_document, {"slug": "public_offer"}, name="offer"),
     path("return-money-doc/", views.legal_document, {"slug": "return_money"}, name="return_money_doc"),
     path("delivery-terms/", views.legal_document, {"slug": "shipment_and_payment"}, name="delivery_terms"),
     path("cookies/", views.legal_document, {"slug": "cookies"}, name="cookies"),
@@ -39,4 +43,6 @@ urlpatterns = [
     path("offline/", views.offline, name="offline"),
     path("robots.txt", views.robots_txt, name="robots_txt"),
     path("sitemap.xml", views.sitemap_xml, name="sitemap_xml"),
+    path("feeds/yandex-business.yml", feeds.yandex_business_feed, name="yandex_business_feed"),
+    path("feeds/google-merchant.xml", feeds.google_merchant_feed, name="google_merchant_feed"),
 ]

@@ -1,0 +1,54 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Оплата заказа — Aspect Coffee{% endblock %}
+{% block meta_description %}Способы оплаты заказа в интернет-магазине Aspect Coffee: СБП, банковские карты, оплата при получении. Безопасно и без комиссии.{% endblock %}
+{% block canonical_url %}{{ request.scheme }}://{{ request.get_host }}/payment/{% endblock %}
+{% block og_url %}{{ request.scheme }}://{{ request.get_host }}/payment/{% endblock %}
+{% block og_title %}Оплата заказа — Aspect Coffee{% endblock %}
+{% block og_description %}СБП, банковские карты и другие способы оплаты свежеобжаренного кофе в Aspect Coffee.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .aspect-doc { background: #FFFFFF; padding-bottom: 80px; }
+  .aspect-doc__container { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+  .aspect-doc__crumbs { display: flex; align-items: center; gap: 8px; padding: 24px 0; font-size: 13px; color: #5A5A5A; }
+  .aspect-doc__crumbs a { color: #5A5A5A; text-decoration: none; }
+  .aspect-doc__crumbs a:hover { color: #2A4A34; }
+  .aspect-doc__crumbs .current { color: #000; font-weight: 600; }
+  .aspect-doc__hero { padding: 16px 0 40px; border-bottom: 1px solid #E5E8E5; margin-bottom: 40px; }
+  .aspect-doc__title { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: clamp(36px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.02em; text-transform: uppercase; color: #000; margin: 0 0 16px; }
+  .aspect-doc__lead { max-width: 640px; margin: 0; font-size: 17px; line-height: 1.55; color: #5A5A5A; }
+  .aspect-doc__body { font-size: 16px; line-height: 1.7; color: #3a3a3a; }
+  .aspect-doc__body h2 { font-family: "Roboto Condensed", Arial, sans-serif; font-weight: 900; font-size: 24px; text-transform: uppercase; color: #000; margin: 32px 0 12px; }
+  .aspect-doc__body p { margin: 0 0 14px; }
+  .aspect-doc__body ul { margin: 0 0 16px; padding-left: 20px; }
+  .aspect-doc__body li { margin-bottom: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="aspect-doc">
+  <div class="aspect-doc__container">
+    <nav class="aspect-doc__crumbs" aria-label="Хлебные крошки">
+      <a href="/">Главная</a><span>›</span><span class="current">Оплата</span>
+    </nav>
+    <header class="aspect-doc__hero">
+      <h1 class="aspect-doc__title">Оплата</h1>
+      <p class="aspect-doc__lead">Принимаем оплату удобным для вас способом — безопасно и без лишних комиссий.</p>
+    </header>
+    <div class="aspect-doc__body">
+      <h2>Способы оплаты</h2>
+      <ul>
+        <li>Система быстрых платежей (СБП) — по QR-коду;</li>
+        <li>Банковские карты Visa, Mastercard и МИР;</li>
+        <li>Оплата при получении — в отдельных регионах.</li>
+      </ul>
+      <h2>Безопасность платежей</h2>
+      <p>Оплата проходит через защищённый платёжный шлюз. Мы не храним данные банковских карт и не передаём их третьим лицам. Все операции выполняются по протоколу HTTPS.</p>
+      <h2>Возврат средств</h2>
+      <p>Если кофе не понравился, вернём деньги или заменим на другой сорт. Подробнее — на странице <a href="/return-money/">возврата денег</a>.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

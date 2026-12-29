@@ -247,6 +247,11 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="Aspect Coffee <info@a
 CONTACT_EMAIL = config("CONTACT_EMAIL", default="aspectcoffeeroasters@gmail.com")
 PAYMENT_COD_ENABLED = config("PAYMENT_COD_ENABLED", default=False, cast=bool)
 
+# Верификация прав на сайт (Яндекс.Вебмастер и Google Search Console).
+# Коды задаются через переменные окружения и выводятся в <head> base.html.
+YANDEX_VERIFICATION_CODE = config("YANDEX_VERIFICATION_CODE", default="")
+GOOGLE_VERIFICATION_CODE = config("GOOGLE_VERIFICATION_CODE", default="")
+
 # Browser Web Push (VAPID). The private PEM is generated on the production
 # host and copied into the image; the public key is safe to expose to clients.
 WEBPUSH_VAPID_PRIVATE_KEY = config(

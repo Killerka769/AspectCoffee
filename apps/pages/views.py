@@ -21,6 +21,20 @@ def _static_page(request, template, extra=None):
     return render(request, f"pages/{template}.html", ctx)
 
 
+def _legal_canonical_path(slug):
+    """Канонический «чистый» URL юридического документа (защита от дублей)."""
+    mapping = {
+        "public_offer": "/offer/",
+        "privacy": "/privacy/",
+        "user_agreement": "/user-agreement/",
+        "return_money": "/return-money-doc/",
+        "shipment_and_payment": "/delivery/",
+        "cookies": "/cookies/",
+        "pd_consent": "/pd-consent/",
+    }
+    return mapping.get(slug)
+
+
 def legal_document(request, slug):
     """Render admin-managed legal document (public offer, privacy, etc.)."""
     from django.shortcuts import get_object_or_404
@@ -31,6 +45,7 @@ def legal_document(request, slug):
         "doc": doc,
         "page_title": doc.title,
         "meta_description": doc.meta_description,
+        "canonical_path": _legal_canonical_path(slug),
     }
     return render(request, "pages/legal_document.html", context)
 
@@ -53,6 +68,14 @@ def grind_converter(request):
 
 def shipment_and_payment(request):
     return _static_page(request, "shipment_and_payment")
+
+
+def delivery(request):
+    return render(request, "pages/delivery.html")
+
+
+def payment(request):
+    return render(request, "pages/payment.html")
 
 
 def discount_system(request):
@@ -185,15 +208,16 @@ def sitemap_page(request):
         ("Сообщество", "/community/"),
         ("FAQ", "/faq/"),
         ("Как выбрать кофе", "/how-to-choose-coffee/"),
-        ("Доставка и оплата", "/shipment-and-payment/"),
+        ("Доставка", "/delivery/"),
+        ("Оплата", "/payment/"),
         ("Система скидок", "/discount-system/"),
         ("Возврат денег", "/return-money/"),
         ("Кофе в офис", "/coffee-in-office/"),
-        ("Контакты", "/contact-us/"),
+        ("Контакты", "/contacts/"),
         ("Партнёрам", "/partners/"),
         ("Политика конфиденциальности", "/privacy/"),
         ("Пользовательское соглашение", "/user-agreement/"),
-        ("Публичная оферта", "/public-offer/"),
+        ("Публичная оферта", "/offer/"),
     ]
     return render(request, "pages/sitemap.html", {"categories": categories, "pages_list": pages_list})
 
@@ -206,14 +230,28 @@ def robots_txt(request):
     lines = [
         "User-agent: *",
         "Disallow: /admin/",
-        "Disallow: /basket/",
-        "Disallow: /users/",
         "Disallow: /account/",
+        "Disallow: /basket/",
+        "Disallow: /orders/",
         "Disallow: /api/",
+        "Disallow: /users/",
         "Disallow: /warehouse/",
+        "Disallow: /ckeditor/",
         "Allow: /",
+        "Allow: /feeds/",
+        "Allow: /catalog/",
+        "Allow: /coffee/",
+        "Allow: /product/",
+        "Allow: /blog/",
+        "Allow: /delivery/",
+        "Allow: /payment/",
+        "Allow: /contacts/",
+        "Allow: /privacy/",
+        "Allow: /pd-consent/",
+        "Allow: /offer/",
+        "Allow: /cookies/",
         "",
-        f"Sitemap: {request.scheme}://{request.get_host()}/sitemap.xml",
+        "Sitemap: https://aspectcoffee.ru/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines), content_type="text/plain")
 
@@ -221,27 +259,34 @@ def robots_txt(request):
 def sitemap_xml(request):
     from xml.sax.saxutils import escape
 
-    pages = [
-        (1.0, "weekly", request.build_absolute_uri("/")),
-        (0.9, "daily", request.build_absolute_uri("/catalog/")),
-        (0.8, "weekly", request.build_absolute_uri("/tea/")),
-        (0.8, "weekly", request.build_absolute_uri("/chocolate/")),
-        (0.8, "weekly", request.build_absolute_uri("/accessories/")),
-        (0.8, "weekly", request.build_absolute_uri("/giftbox/")),
-        (0.7, "weekly", request.build_absolute_uri("/blog/")),
-        (0.6, "monthly", request.build_absolute_uri("/faq/")),
-        (0.6, "monthly", request.build_absolute_uri("/how-to-choose-coffee/")),
-        (0.6, "monthly", request.build_absolute_uri("/reviews/")),
-        (0.6, "monthly", request.build_absolute_uri("/community/")),
-        (0.5, "monthly", request.build_absolute_uri("/shipment-and-payment/")),
-        (0.5, "monthly", request.build_absolute_uri("/discount-system/")),
-        (0.5, "monthly", request.build_absolute_uri("/return-money/")),
-        (0.5, "monthly", request.build_absolute_uri("/coffee-in-office/")),
-        (0.5, "monthly", request.build_absolute_uri("/contact-us/")),
-        (0.5, "monthly", request.build_absolute_uri("/partners/")),
-        (0.4, "monthly", request.build_absolute_uri("/privacy/")),
-        (0.4, "monthly", request.build_absolute_uri("/user-agreement/")),
-        (0.4, "monthly", request.build_absolute_uri("/public-offer/")),
+    def _abs(loc):
+        return request.build_absolute_uri(loc) if loc.startswith("/") else loc
+
+    # «Чистые» корневые разделы, которые на самом деле являются 301-редиректами
+    # на /catalog/?category=... — их нельзя отдавать в sitemap.
+    redirect_aliases = {"/tea", "/chocolate", "/accessories", "/giftbox"}
+
+    # (loc, changefreq, priority, lastmod)
+    static_pages = [
+        ("/", "weekly", "1.0", None),
+        ("/catalog/", "daily", "0.9", None),
+        ("/coffee/", "weekly", "0.8", None),
+        ("/blog/", "weekly", "0.7", None),
+        ("/delivery/", "monthly", "0.6", None),
+        ("/payment/", "monthly", "0.6", None),
+        ("/contacts/", "monthly", "0.6", None),
+        ("/privacy/", "monthly", "0.5", None),
+        ("/pd-consent/", "monthly", "0.5", None),
+        ("/offer/", "monthly", "0.5", None),
+        ("/cookies/", "monthly", "0.5", None),
+        ("/user-agreement/", "monthly", "0.4", None),
+        ("/faq/", "monthly", "0.6", None),
+        ("/how-to-choose-coffee/", "monthly", "0.6", None),
+        ("/reviews/", "monthly", "0.6", None),
+        ("/reels/", "monthly", "0.5", None),
+        ("/community/", "monthly", "0.5", None),
+        ("/about/", "monthly", "0.4", None),
+        ("/partners/", "monthly", "0.4", None),
     ]
 
     products = Product.objects.filter(is_active=True).select_related("category")
@@ -256,27 +301,33 @@ def sitemap_xml(request):
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 
-    def url_tag(loc, changefreq, priority):
-        safe = escape(request.build_absolute_uri(loc) if loc.startswith("/") else loc)
-        return (
-            "  <url>\n"
-            f"    <loc>{safe}</loc>\n"
-            f"    <changefreq>{changefreq}</changefreq>\n"
-            f"    <priority>{priority}</priority>\n"
-            "  </url>\n"
-        )
+    def url_tag(loc, changefreq, priority, lastmod=None):
+        safe = escape(_abs(loc))
+        parts = [f"    <loc>{safe}</loc>"]
+        if lastmod:
+            parts.append(f"    <lastmod>{lastmod}</lastmod>")
+        parts.append(f"    <changefreq>{changefreq}</changefreq>")
+        parts.append(f"    <priority>{priority}</priority>")
+        return "  <url>\n" + "\n".join(parts) + "\n  </url>\n"
 
-    for priority, changefreq, loc in pages:
-        xml += url_tag(loc, changefreq, priority)
+    for loc, changefreq, priority, lastmod in static_pages:
+        xml += url_tag(loc, changefreq, priority, lastmod)
 
     for category in categories:
-        xml += url_tag(category.get_absolute_url(), "weekly", "0.8")
+        path = category.get_absolute_url()
+        # Не добавляем корневые разделы-редиректы (tea/chocolate/accessories/giftbox).
+        if path.rstrip("/") in redirect_aliases:
+            continue
+        lastmod = category.created_at.date().isoformat()
+        xml += url_tag(path, "weekly", "0.8", lastmod)
 
     for product in products:
-        xml += url_tag(product.get_absolute_url(), "weekly", "0.7")
+        lastmod = product.updated_at.date().isoformat()
+        xml += url_tag(product.get_absolute_url(), "weekly", "0.7", lastmod)
 
     for post in blog_posts:
-        xml += url_tag(post.get_absolute_url(), "weekly", "0.6")
+        lastmod = post.updated_at.date().isoformat()
+        xml += url_tag(post.get_absolute_url(), "weekly", "0.6", lastmod)
 
     xml += "</urlset>"
     return HttpResponse(xml, content_type="application/xml")
