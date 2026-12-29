@@ -1336,6 +1336,20 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
                     <div class="ckc-opt__desc">Карта, СБП или SberPay на странице ЮKassa</div>
                   </div>
                 </label>
+                {% if saved_cards %}
+                <div class="ckc-saved-cards" style="margin:4px 0 0 40px;display:flex;flex-direction:column;gap:8px;">
+                  {% for card in saved_cards %}
+                  <label class="ckc-saved-card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(22,48,32,.15);border-radius:12px;cursor:pointer;">
+                    <input type="radio" name="saved_card_id" value="{{ card.payment_method_id }}" {% if card.is_default %}checked{% endif %} style="accent-color:#2A4A34;">
+                    <span style="font-size:14px;color:#163020;">{{ card.card_type|default:"Карта" }} •••• {{ card.card_last4 }}{% if card.is_default %} <span style="font-size:11px;background:var(--ck-green);color:#fff;padding:2px 7px;border-radius:999px;">Основная</span>{% endif %}</span>
+                  </label>
+                  {% endfor %}
+                  <label class="ckc-saved-card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed rgba(22,48,32,.25);border-radius:12px;cursor:pointer;">
+                    <input type="radio" name="saved_card_id" value="" {% if not default_saved_card %}checked{% endif %} style="accent-color:#2A4A34;">
+                    <span style="font-size:14px;color:#163020;">Новая банковская карта / СБП</span>
+                  </label>
+                </div>
+                {% endif %}
                 <template x-if="partialBalanceAvailable">
                   <label class="ckc-balance" style="display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(22,48,32,.15);border-radius:12px;background:var(--ck-bg-soft);cursor:pointer;">
                     <input type="checkbox" name="use_balance" x-model="useBalance" style="width:18px;height:18px;accent-color:#2A4A34;flex:0 0 auto;">
@@ -1416,7 +1430,11 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
 
               <label class="ckc-sidebar__terms">
                 <input name="agree_terms" type="checkbox" x-model="agreeTerms"/>
-                <span>Согласен с <a href="{% url 'pages:privacy' %}" target="_blank">обработкой данных</a>, <a href="{% url 'pages:user_agreement' %}" target="_blank">пользовательским соглашением</a> и <a href="{% url 'pages:public_offer' %}" target="_blank">офертой</a></span>
+                <span>Ознакомлен и согласен с условиями <a href="{% url 'pages:public_offer' %}" target="_blank">Публичной оферты</a> и <a href="{% url 'pages:user_agreement' %}" target="_blank">Пользовательского соглашения</a></span>
+              </label>
+              <label class="ckc-sidebar__terms">
+                <input name="pd_consent" type="checkbox" x-model="pdConsent"/>
+                <span>Даю согласие на <a href="{% url 'pages:privacy' %}" target="_blank">обработку персональных данных</a> в соответствии с Политикой и <a href="{% url 'pages:pd_consent' %}" target="_blank">Согласием на обработку ПДн</a></span>
               </label>
             </div>
 
@@ -1795,6 +1813,7 @@ function checkoutApp() {
 
     /* Terms / repeat */
     agreeTerms: false,
+    pdConsent: false,
     canSubmit: false,
     repeatOn: false,
     repeatWeeks: 1,
@@ -1927,6 +1946,7 @@ function checkoutApp() {
       let valid = true;
 
       if (!this.agreeTerms) { this.errors = e; this.canSubmit = false; return; }
+      if (!this.pdConsent) { this.errors = e; this.canSubmit = false; return; }
       if ({% if cart and cart.total_items %}{{ cart.total_items }}{% else %}0{% endif %} === 0) { this.errors = e; this.canSubmit = false; return; }
 
       const fullName = this.getValue(['full_name', 'full_name_m']);

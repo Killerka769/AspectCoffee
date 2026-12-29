@@ -131,10 +131,8 @@
 <script src="{% static 'js/htmx.min.js' %}?v=20261228-1"></script>
 <script defer src="{% static 'js/alpine.min.js' %}?v=20261228-1"></script>
 
-{# ---- Google Fonts ---- #}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700;900&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+{# ---- Локальные шрифты (без запросов к зарубежным серверам) ---- #}
+<link href="{% static 'css/fonts.css' %}?v=20261228-1" rel="stylesheet"/>
 
 {# ---- Подключаемые CSS-слои ---- #}
 <link href="{% static 'css/tailwind.css' %}?v=20261104-1" rel="stylesheet"/>
@@ -1056,7 +1054,7 @@ function supportWidget() {
   <p class="cookie-banner__text">Мы используем файлы cookie для корректной работы сайта. Продолжая пользоваться сайтом, вы соглашаетесь с <a href="/cookies/" target="_blank">использованием cookie</a> и <a href="/privacy/" target="_blank">политикой обработки персональных данных</a>.</p>
   <div class="cookie-banner__actions">
     <button type="button" class="cookie-banner__btn cookie-banner__btn--primary" onclick="acceptCookies()">Принять</button>
-    <a class="cookie-banner__btn" href="/cookies/" target="_blank">Настроить</a>
+    <button type="button" class="cookie-banner__btn cookie-banner__btn--decline" onclick="declineCookies()">Только обязательные</button>
   </div>
 </div>
 <style>
@@ -1070,6 +1068,7 @@ function supportWidget() {
 .cookie-banner__actions{display:flex;gap:8px;flex-wrap:wrap}
 .cookie-banner__btn{display:inline-flex;align-items:center;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid #2A4A34;color:#2A4A34;background:#fff;cursor:pointer}
 .cookie-banner__btn--primary{background:#2A4A34;color:#fff;border-color:#2A4A34}
+.cookie-banner__btn--decline{color:#163020 !important;-webkit-text-fill-color:#163020 !important;background-color:#ffffff !important;border:1px solid #163020 !important;white-space:nowrap}
 </style>
 <script>
 (function () {
@@ -1078,6 +1077,10 @@ function supportWidget() {
   if (banner && !localStorage.getItem(key)) { banner.hidden = false; }
   window.acceptCookies = function () {
     try { localStorage.setItem(key, new Date().toISOString()); } catch (e) {}
+    if (banner) banner.hidden = true;
+  };
+  window.declineCookies = function () {
+    try { localStorage.setItem(key, 'necessary:' + new Date().toISOString()); } catch (e) {}
     if (banner) banner.hidden = true;
   };
 })();

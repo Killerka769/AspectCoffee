@@ -203,6 +203,18 @@ def basket_view(request):
 
             if not request.POST.get("agree_terms"):
                 raise ValueError("Подтвердите согласие с условиями обработки данных, пользовательского соглашения и оферты")
+            if not request.POST.get("pd_consent"):
+                raise ValueError("Подтвердите согласие на обработку персональных данных")
+
+            saved_card = None
+            saved_card_id = (request.POST.get("saved_card_id") or "").strip()
+            if saved_card_id and payment_method == Order.PAYMENT_CARD:
+                if not request.user.is_authenticated:
+                    raise ValueError("Для оплаты сохранённой картой войдите в аккаунт")
+                from apps.users.models import SavedCard
+                saved_card = SavedCard.objects.filter(user=request.user, payment_method_id=saved_card_id).first()
+                if saved_card is None:
+                    raise ValueError("Выбранная карта недоступна. Обновите страницу и попробуйте снова.")
             if not first_name.strip():
                 raise ValueError("Укажите имя и фамилию")
             try:
@@ -487,9 +499,36 @@ def basket_view(request):
                 from apps.payments.gateway import credentials_configured, create_order_redirect_payment
 
                 if credentials_configured():
+                    return_url = request.build_absolute_uri(reverse("orders:order_success", args=[order.id]))
+
+                    if saved_card is not None:
+                        # Оплата сохранённой картой (принадлежность уже проверена выше).
+                        from apps.payments.gateway import create_saved_card_payment
+
+                        payment, remote = create_saved_card_payment(order, saved_card.payment_method_id, return_url)
+
+                        if getattr(remote, "status", "") == "succeeded":
+                            from apps.payments.models import Payment
+
+                            payment.status = Payment.STATUS_SUCCEEDED
+                            payment.save(update_fields=["status", "updated_at"])
+                            order.payment_status = Order.PAYMENT_STATUS_PAID
+                            order.status = Order.STATUS_PAID
+                            order.payment_id = remote.id
+                            order.save(update_fields=["payment_status", "status", "payment_id"])
+                            if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                                from django.http import JsonResponse
+                                return JsonResponse({"redirect_url": return_url})
+                            return redirect(return_url)
+
+                        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                            from django.http import JsonResponse
+                            return JsonResponse({"redirect_url": payment.confirmation_url})
+                        return redirect(payment.confirmation_url)
+
                     payment = create_order_redirect_payment(
                         order,
-                        request.build_absolute_uri(reverse("orders:order_success", args=[order.id])),
+                        return_url,
                         save_payment_method=recurring_plan is not None,
                     )
                     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -520,6 +559,12 @@ def basket_view(request):
     addresses = []
     if request.user.is_authenticated:
         addresses = request.user.addresses.all()
+    saved_cards = []
+    default_saved_card = False
+    if request.user.is_authenticated:
+        from apps.users.models import SavedCard
+        saved_cards = list(SavedCard.objects.filter(user=request.user).order_by("-is_default", "-created_at"))
+        default_saved_card = bool(saved_cards and saved_cards[0].is_default)
     # Calculate total cart weight for CDEK delivery cost estimation
     total_weight = 0
     if cart:
@@ -530,6 +575,8 @@ def basket_view(request):
     return render(request, "orders/basket.html", {
         "cart": cart,
         "addresses": addresses,
+        "saved_cards": saved_cards,
+        "default_saved_card": default_saved_card,
         "total_weight": total_weight,
         "default_delivery_type": default_delivery_type,
         "recurring_payments_enabled": recurring_enabled,

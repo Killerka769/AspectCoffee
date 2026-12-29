@@ -1,0 +1,10 @@
+/* Локальные шрифты. Запросов к fonts.googleapis.com / fonts.gstatic.com больше нет.
+   Файлы .woff2 (кириллица + латиница) должны лежать в static/asset/fonts/. */
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400;font-display:swap;src:local("Roboto Condensed"),local("RobotoCondensed"),url("../asset/fonts/roboto-condensed-400.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:500;font-display:swap;src:local("Roboto Condensed"),local("RobotoCondensed"),url("../asset/fonts/roboto-condensed-500.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:700;font-display:swap;src:local("Roboto Condensed"),local("RobotoCondensed"),url("../asset/fonts/roboto-condensed-700.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:900;font-display:swap;src:local("Roboto Condensed"),local("RobotoCondensed"),url("../asset/fonts/roboto-condensed-900.woff2") format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:400;font-display:swap;src:local("Open Sans"),local("OpenSans"),url("../asset/fonts/open-sans-400.woff2") format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:500;font-display:swap;src:local("Open Sans"),local("OpenSans"),url("../asset/fonts/open-sans-500.woff2") format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:600;font-display:swap;src:local("Open Sans"),local("OpenSans"),url("../asset/fonts/open-sans-600.woff2") format("woff2")}
+@font-face{font-family:"Open Sans";font-style:normal;font-weight:700;font-display:swap;src:local("Open Sans"),local("OpenSans"),url("../asset/fonts/open-sans-700.woff2") format("woff2")}

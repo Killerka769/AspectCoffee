@@ -352,6 +352,30 @@ def create_order_redirect_payment(order, return_url, save_payment_method=False):
     return payment
 
 
+def create_saved_card_payment(order, payment_method_id, return_url):
+    """Создать платёж по сохранённой карте (payment_method_id) с чеком 54-ФЗ.
+
+    Возвращает (payment, remote). Если ЮKassa подтвердила платёж сразу —
+    remote.status == "succeeded"; если нужен 3-D Secure — есть confirmation_url.
+    """
+    yookassa = configure_client()
+    payload = {
+        "amount": amount_payload(order.total_amount - (order.balance_paid or Decimal("0"))),
+        "payment_method_id": payment_method_id,
+        "capture": True,
+        "confirmation": {"type": "redirect", "return_url": return_url},
+        "description": f"Заказ #{order.pk} — Aspect Coffee"[:128],
+        "metadata": metadata_for_order(order),
+    }
+    receipt = build_order_receipt(order)
+    if receipt:
+        payload["receipt"] = receipt
+    remote = yookassa.Payment.create(payload, str(uuid.uuid4()))
+    confirmation_url = _confirmation_url(remote)
+    payment = _store_order_payment(order, remote, confirmation_url)
+    return payment, remote
+
+
 def create_balance_payment(user, amount, return_url):
     from apps.users.models import PaymentTransaction
 

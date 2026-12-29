@@ -372,29 +372,11 @@
       </div>
     </div>
 
-    {# TOPUP #}
-    <form method="post" action="{% url 'users:topup_balance' %}" class="asp-bal__topup">
-      {% csrf_token %}
-
-      <div>
-        <p class="asp-bal__topup-label">Пополнение</p>
-        <p class="asp-bal__topup-title">Пополнить счёт</p>
-      </div>
-
-      <input type="number" name="amount" min="100" max="100000" step="100" value="1000" required
-             class="asp-bal__input" placeholder="Сумма, ₽" id="topup-amount">
-
-      <div class="asp-bal__presets">
-        <button type="button" class="asp-bal__preset" onclick="document.getElementById('topup-amount').value=500">500</button>
-        <button type="button" class="asp-bal__preset" onclick="document.getElementById('topup-amount').value=1000">1 000</button>
-        <button type="button" class="asp-bal__preset" onclick="document.getElementById('topup-amount').value=3000">3 000</button>
-        <button type="button" class="asp-bal__preset" onclick="document.getElementById('topup-amount').value=5000">5 000</button>
-        <button type="button" class="asp-bal__preset" onclick="document.getElementById('topup-amount').value=10000">10 000</button>
-      </div>
-
-      <button type="submit" class="asp-bal__submit">Пополнить →</button>
-      <p class="asp-bal__hint">Мин. 100 ₽ · макс. 100 000 ₽</p>
-    </form>
+    {# TOPUP — скрыто: ручное пополнение баланса деньгами исключено (54-ФЗ), внутренний счёт — только бонусный/компенсационный. #}
+    <div class="asp-bal__card-info">
+      <p class="asp-bal__card-info-title">Внутренний счёт</p>
+      <p class="asp-bal__bonus-hint">Внутренний счёт используется как бонусный/компенсационный баланс (например, возврат проверочной суммы привязки карты). Пополнение деньгами недоступно.</p>
+    </div>
 
   </div>
 

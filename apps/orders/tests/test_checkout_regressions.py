@@ -54,6 +54,7 @@ class CheckoutRegressionTests(TestCase):
             "phone_code": "+7",
             "email": "buyer@example.com",
             "agree_terms": "on",
+            "pd_consent": "on",
             "delivery_type": Order.DELIVERY_PICKUP,
             "payment_method": Order.PAYMENT_COD,
         }
