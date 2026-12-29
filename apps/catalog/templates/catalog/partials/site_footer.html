@@ -154,6 +154,17 @@
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+    .aspect-footer__requisites {
+      grid-column: 1 / -1;
+      color: rgba(255,255,255,.62);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-wrap: break-word;
+    }
+    .aspect-footer__requisites a {
+      color: rgba(255,255,255,.85);
+      font-size: 12px;
+    }
     .aspect-footer__pay {
       grid-column: 1 / -1;
       display: flex;
@@ -291,9 +302,18 @@
 
     <nav class="aspect-footer__legal" aria-label="Юридическая информация">
       <a href="/privacy/">Политика обработки персональных данных</a>
+      <a href="/pd-consent/">Согласие на обработку персональных данных</a>
       <a href="/user-agreement/">Пользовательское соглашение</a>
       <a href="/public-offer/">Публичная оферта</a>
+      <a href="/cookies/">Использование cookies</a>
       <a href="/sitemap/">Карта сайта</a>
     </nav>
+
+    <div class="aspect-footer__requisites">
+      Продавец: ИП Казиев Ахмед Сулейманович · ИНН 057203224730 · ОГРНИП 325050000191402<br>
+      Юридический адрес: 367904, Республика Дагестан, г. Махачкала, пгт Тарки, ул. Живописная, д. 70<br>
+      Email: <a href="mailto:{{ site_settings.contact_email|default:'aspectcoffeeroasters@gmail.com' }}">{{ site_settings.contact_email|default:"aspectcoffeeroasters@gmail.com" }}</a> ·
+      Телефон: <a href="tel:{{ site_settings.contact_phone|default:'+79882919392' }}">{{ site_settings.contact_phone|default:"+7 988 291-93-92" }}</a>
+    </div>
   </div>
 </footer>

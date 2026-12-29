@@ -39,6 +39,7 @@ class LegalDocument(models.Model):
         ("return_money", _("Возврат денег")),
         ("shipment_and_payment", _("Доставка и оплата")),
         ("cookies", _("Использование cookies")),
+        ("pd_consent", _("Согласие на обработку персональных данных")),
     ]
 
     slug = models.SlugField(

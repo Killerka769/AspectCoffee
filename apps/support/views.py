@@ -205,6 +205,12 @@ class TicketView(APIView):
         if request.data.get("website"):
             return Response({"ok": True})
 
+        if not request.data.get("consent"):
+            return Response(
+                {"detail": "Необходимо согласие на обработку персональных данных."},
+                status=400,
+            )
+
         name = (request.data.get("name") or "").strip()[:120]
         contact = (request.data.get("contact") or "").strip()[:200]
         message = (request.data.get("message") or "").strip()[:2000]
@@ -213,8 +219,17 @@ class TicketView(APIView):
         if not name or not contact or not message:
             return Response({"detail": "Заполните имя, контакт и сообщение."}, status=400)
 
+        from django.conf import settings
+        from django.utils import timezone
+
         ticket = SupportRequest.objects.create(
-            name=name, contact=contact, order_number=order_number, message=message,
+            name=name,
+            contact=contact,
+            order_number=order_number,
+            message=message,
+            consent_given_at=timezone.now(),
+            consent_ip=(request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR") or "").strip() or None,
+            consent_version=settings.PD_CONSENT_VERSION,
         )
         from apps.support.tasks import notify_manager
 

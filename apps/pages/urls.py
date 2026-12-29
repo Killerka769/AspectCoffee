@@ -20,6 +20,7 @@ urlpatterns = [
     path("return-money-doc/", views.legal_document, {"slug": "return_money"}, name="return_money_doc"),
     path("delivery-terms/", views.legal_document, {"slug": "shipment_and_payment"}, name="delivery_terms"),
     path("cookies/", views.legal_document, {"slug": "cookies"}, name="cookies"),
+    path("pd-consent/", views.legal_document, {"slug": "pd_consent"}, name="pd_consent"),
     path("doc/<slug:slug>/", views.legal_document, name="legal_document"),
     path("sitemap/", views.sitemap_page, name="sitemap"),
     path("reels/", views.reels, name="reels"),

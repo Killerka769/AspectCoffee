@@ -55,6 +55,9 @@ class SupportRequest(models.Model):
     status = models.CharField(
         _("Статус"), max_length=20, choices=STATUS_CHOICES, default=STATUS_NEW, db_index=True,
     )
+    consent_given_at = models.DateTimeField(_("Согласие на обработку ПДн (дата/время)"), null=True, blank=True)
+    consent_ip = models.GenericIPAddressField(_("IP-адрес при согласии"), null=True, blank=True)
+    consent_version = models.CharField(_("Версия текста согласия"), max_length=64, blank=True)
     created_at = models.DateTimeField(_("Создано"), auto_now_add=True, db_index=True)
 
     class Meta:

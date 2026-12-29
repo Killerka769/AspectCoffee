@@ -342,6 +342,17 @@
   color: #5A5A5A;
   margin: 0;
 }
+.asp-profile__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #5A5A5A;
+  margin-bottom: 4px;
+}
+.asp-profile__consent input { margin-top: 2px; flex: none; }
+.asp-profile__consent a { color: #2A4A34; font-weight: 600; }
 
 /* Модалки */
 .asp-modal {
@@ -809,6 +820,10 @@
       </div>
 
       <div class="asp-actions">
+        <label class="asp-profile__consent">
+          <input type="checkbox" name="agree_terms" value="1" required>
+          <span>Согласен с <a href="/pd-consent/" target="_blank">обработкой персональных данных</a></span>
+        </label>
         <button type="submit" class="asp-btn asp-btn--primary">Сохранить</button>
         <button type="button" class="asp-btn asp-btn--ghost" onclick="closeEditModal()">Отменить</button>
       </div>

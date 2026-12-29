@@ -288,6 +288,10 @@ YOOKASSA_CARD_BINDING_AMOUNT = config("YOOKASSA_CARD_BINDING_AMOUNT", default="1
 # Автоматический возврат проверочной суммы на карту (Refund.create).
 # Если False — проверочная сумма сразу зачисляется на внутренний баланс.
 YOOKASSA_CARD_BINDING_AUTO_REFUND = config("YOOKASSA_CARD_BINDING_AUTO_REFUND", default=False, cast=bool)
+
+# Версия текста согласия на обработку персональных данных (152-ФЗ).
+# Фиксируется вместе с фактом согласия (дата/время и IP) при оформлении заказа и тикета.
+PD_CONSENT_VERSION = "2026-12-28"
 CDEK_CLIENT_ID = config("CDEK_CLIENT_ID", default="")
 CDEK_CLIENT_SECRET = config("CDEK_CLIENT_SECRET", default="")
 CDEK_TEST_MODE = config("CDEK_TEST_MODE", default=False, cast=bool)

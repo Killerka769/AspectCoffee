@@ -396,6 +396,14 @@ def basket_view(request):
             order = checkout.place_order(data, order_user=order_user)
             _remember_checkout_order(request, order.pk)
 
+            # Фиксируем факт согласия на обработку персональных данных (152-ФЗ).
+            from django.utils import timezone
+
+            order.consent_given_at = timezone.now()
+            order.consent_ip = (request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR") or "").strip() or None
+            order.consent_version = settings.PD_CONSENT_VERSION
+            order.save(update_fields=["consent_given_at", "consent_ip", "consent_version"])
+
             recurring_plan = None
             if repeat_requested:
                 from apps.orders.models import RecurringOrder

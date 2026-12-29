@@ -213,6 +213,9 @@ class Order(models.Model):
     phone_code = models.CharField("Код телефона", max_length=5, default="+7")
     created_at = models.DateTimeField("Создан", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("Обновлён", auto_now=True)
+    consent_given_at = models.DateTimeField("Согласие на обработку ПДн (дата/время)", null=True, blank=True)
+    consent_ip = models.GenericIPAddressField("IP-адрес при согласии", null=True, blank=True)
+    consent_version = models.CharField("Версия текста согласия", max_length=64, blank=True)
     class Meta:
         verbose_name = "Заказ"
         verbose_name_plural = "Заказы"

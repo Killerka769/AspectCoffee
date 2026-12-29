@@ -114,6 +114,10 @@ def profile(request):
                 messages.success(request, "Аватар обновлён")
             return redirect(request.POST.get("next", "users:profile"))
 
+        if not request.POST.get("agree_terms"):
+            messages.error(request, "Подтвердите согласие на обработку персональных данных.")
+            return redirect("users:profile")
+
         # Standard profile update
         full_name = request.POST.get("full_name", "").strip()
         name_ok, name_error = validate_person_name(full_name, "Имя и фамилия")

@@ -49,10 +49,20 @@ class SupportApiTests(TestCase):
 
     def test_ticket_created(self):
         resp = self.client.post("/api/support/ticket/", {
-            "name": "Иван", "contact": "test@example.com", "message": "Привет",
+            "name": "Иван", "contact": "test@example.com", "message": "Привет", "consent": "yes",
         })
         self.assertEqual(resp.status_code, 201)
         self.assertEqual(SupportRequest.objects.count(), 1)
+        ticket = SupportRequest.objects.get()
+        self.assertTrue(ticket.consent_given_at)
+        self.assertEqual(ticket.consent_version, "2026-12-28")
+
+    def test_ticket_requires_consent(self):
+        resp = self.client.post("/api/support/ticket/", {
+            "name": "Иван", "contact": "test@example.com", "message": "Привет",
+        })
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(SupportRequest.objects.count(), 0)
 
     def test_track_api_by_tracking_number(self):
         user = User.objects.create_user(email="b@example.com", phone="+79991112233", password="x")

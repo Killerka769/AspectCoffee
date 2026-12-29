@@ -915,7 +915,11 @@ html body .aspect-header__icons .header-cart__btn:hover * {
         <input x-model="ticketOrder" placeholder="Номер заказа (необязательно)">
         <textarea x-model="ticketMessage" placeholder="Опишите вопрос…" rows="2"></textarea>
         <input type="text" name="website" x-model="website" style="display:none" tabindex="-1" autocomplete="off">
-        <button class="sup-form__btn" @click="sendTicket()">Отправить обращение</button>
+        <label class="sup-consent">
+          <input type="checkbox" x-model="ticketConsent">
+          <span>Согласен с <a href="/pd-consent/" target="_blank">обработкой персональных данных</a></span>
+        </label>
+        <button class="sup-form__btn" @click="sendTicket()" :disabled="!ticketConsent" :style="!ticketConsent ? 'opacity:.45;cursor:not-allowed' : ''">Отправить обращение</button>
         <div class="sup-ticket-contacts">
           <a href="https://t.me/aspect_coffee" target="_blank" rel="noopener">Telegram</a>
           <a :href="whatsappUrl" target="_blank" rel="noopener">WhatsApp</a>
@@ -977,7 +981,7 @@ function supportWidget() {
   return {
     open: false, activePanel: 'chat', search: '', featured: [], messages: [], showFaq: true,
     trackNumber: '', orderNumber: '', contact: '',
-    ticketName: '', ticketContact: '', ticketOrder: '', ticketMessage: '', website: '',
+    ticketName: '', ticketContact: '', ticketOrder: '', ticketMessage: '', website: '', ticketConsent: false,
     whatsappUrl: 'https://api.whatsapp.com/send?phone=79882919392',
     init() {
       fetch('/api/support/faq/').then(r => r.json()).then(d => { this.featured = (d.featured || []).filter(q => q.question !== 'Где мой заказ?'); }).catch(() => {});
@@ -1032,10 +1036,12 @@ function supportWidget() {
       }).catch(() => this.addBot('Ошибка. Попробуйте позже.'));
     },
     sendTicket() {
+      if (!this.ticketConsent) { this.addBot('Подтвердите согласие на обработку персональных данных.'); return; }
       const fd = new FormData();
       fd.set('name', this.ticketName); fd.set('contact', this.ticketContact);
       fd.set('order_number', this.ticketOrder); fd.set('message', this.ticketMessage);
       fd.set('website', this.website);
+      fd.set('consent', 'yes');
       fetch('/api/support/ticket/', { method: 'POST', body: fd }).then(r => r.json()).then(d => {
         if (d.ok) { this.addBot('Спасибо! Обращение отправлено — менеджер свяжется с вами.'); this.activePanel = 'chat'; this.ticketMessage = ''; }
         else this.addBot(d.detail || 'Ошибка. Проверьте заполнение полей.');
@@ -1043,6 +1049,38 @@ function supportWidget() {
     },
   };
 }
+</script>
+
+{# ── Cookie-баннер (152-ФЗ) ── #}
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p class="cookie-banner__text">Мы используем файлы cookie для корректной работы сайта. Продолжая пользоваться сайтом, вы соглашаетесь с <a href="/cookies/" target="_blank">использованием cookie</a> и <a href="/privacy/" target="_blank">политикой обработки персональных данных</a>.</p>
+  <div class="cookie-banner__actions">
+    <button type="button" class="cookie-banner__btn cookie-banner__btn--primary" onclick="acceptCookies()">Принять</button>
+    <a class="cookie-banner__btn" href="/cookies/" target="_blank">Настроить</a>
+  </div>
+</div>
+<style>
+.sup-consent{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.4;color:#5A5A5A;padding:0 2px}
+.sup-consent input{margin-top:2px;flex:none}
+.sup-consent a{color:#163020;font-weight:600}
+.cookie-banner{position:fixed;left:16px;bottom:16px;right:16px;max-width:560px;z-index:150;background:#fff;border:1px solid #e5e8e5;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:13px;line-height:1.5;color:#1a1a1a;box-sizing:border-box}
+.cookie-banner[hidden]{display:none}
+.cookie-banner a{color:#2A4A34;font-weight:600}
+.cookie-banner__text{flex:1 1 260px;margin:0;min-width:0}
+.cookie-banner__actions{display:flex;gap:8px;flex-wrap:wrap}
+.cookie-banner__btn{display:inline-flex;align-items:center;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid #2A4A34;color:#2A4A34;background:#fff;cursor:pointer}
+.cookie-banner__btn--primary{background:#2A4A34;color:#fff;border-color:#2A4A34}
+</style>
+<script>
+(function () {
+  var key = 'aspect_cookie_consent';
+  var banner = document.getElementById('cookie-banner');
+  if (banner && !localStorage.getItem(key)) { banner.hidden = false; }
+  window.acceptCookies = function () {
+    try { localStorage.setItem(key, new Date().toISOString()); } catch (e) {}
+    if (banner) banner.hidden = true;
+  };
+})();
 </script>
 
 </body>
