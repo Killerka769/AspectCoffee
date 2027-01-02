@@ -542,6 +542,8 @@ def register(request):
             phone=phone,
             phone_confirmed=bool(phone),
         )
+        from apps.partners.services import attribute_user
+        attribute_user(user, request=request)
         request.session["verify_email"] = email
         from apps.users.verification import is_email_confirmation_enabled
         if is_email_confirmation_enabled():
@@ -840,7 +842,8 @@ def balance_topup_status(request):
 
 @login_required
 def promo_view(request):
-    return render(request, "users/promo.html", {"section": "promo"})
+    from apps.partners.views import partner_cabinet
+    return partner_cabinet(request)
 
 
 @login_required

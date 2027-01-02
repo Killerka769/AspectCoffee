@@ -20,7 +20,9 @@ def nav_sections(request):
             .order_by("order", "name")
         )
         menu_items = list(
-            NavMenuItem.objects.filter(is_active=True).order_by("order", "title")
+            NavMenuItem.objects.filter(is_active=True)
+            .exclude(title__icontains="подпис")
+            .order_by("order", "title")
         )
     except Exception:
         pass

@@ -83,6 +83,7 @@ urlpatterns = [
     # /help/loyalty/ → redirect to discount-system page
     path("help/loyalty/", RedirectView.as_view(url="/discount-system/", permanent=False), name="help_loyalty"),
     path("", include("apps.pages.urls", namespace="pages")),
+    path("", include("apps.partners.urls", namespace="partners")),
     path("blog/", include("apps.blog.urls", namespace="blog")),
 ]
 urlpatterns += [

@@ -1,6 +1,7 @@
 
 from django.contrib import admin
 from django.contrib import messages
+from django.contrib.admin import SimpleListFilter
 from datetime import timedelta
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -9,10 +10,28 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action
 from import_export.admin import ImportExportModelAdmin
 from import_export import resources, fields
+from apps.partners.admin import PartnerCommissionInline
 from .models import (
     Cart, CartItem, Order, OrderItem, ProductNote, PromoCode, Wishlist,
     RecurringCharge, RecurringOrder,
 )
+
+
+class HasPartnerCommissionFilter(SimpleListFilter):
+    title = "Партнёрское начисление"
+    parameter_name = "partner_commission"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Есть"), ("no", "Нет")]
+
+    def queryset(self, request, queryset):
+        from apps.partners.models import PartnerCommission
+        ids = PartnerCommission.objects.values_list("order_id", flat=True)
+        if self.value() == "yes":
+            return queryset.filter(pk__in=ids)
+        if self.value() == "no":
+            return queryset.exclude(pk__in=ids)
+        return queryset
 
 
 @admin.register(RecurringOrder)
@@ -201,18 +220,18 @@ STATUS_COLORS = {
 class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
     resource_classes = [OrderResource]
     list_display = [
-        "pk", "colored_status", "status", "user", "recipient_display",
+        "pk", "colored_status", "status", "user", "partner_source", "recipient_display",
         "contact_phone", "items_summary", "delivery_type", "carrier", "payment_method",
         "payment_status", "total_amount", "tracking_number", "cdek_track_number", "created_at",
     ]
     list_editable = ["status", "cdek_track_number"]
-    list_filter = ["status", "delivery_type", "carrier", "payment_method", "payment_status", "created_at"]
+    list_filter = ["status", "delivery_type", "carrier", "payment_method", "payment_status", "created_at", HasPartnerCommissionFilter]
     search_fields = ["pk", "contact_name", "contact_phone", "contact_email", "cdek_track_number", "tracking_number"]
     readonly_fields = [
         "composition_table", "created_at", "updated_at", "total_amount", "discount_amount",
         "payment_id", "repeat_order_available",
     ]
-    inlines = [OrderItemInline]
+    inlines = [OrderItemInline, PartnerCommissionInline]
     date_hierarchy = "created_at"
     ordering = ["-created_at"]
     fieldsets = (
@@ -317,6 +336,20 @@ class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
     @admin.display(description="Получатель")
     def recipient_display(self, obj):
         return obj.delivery_recipient_name or "—"
+
+    @admin.display(description="Партнёр / источник")
+    def partner_source(self, obj):
+        from apps.partners.models import PartnerCommission
+        c = PartnerCommission.objects.filter(order=obj).select_related(
+            "partner", "referral_link", "promo_code",
+        ).first()
+        if not c:
+            return "—"
+        if c.referral_link_id:
+            return f"{c.partner.user.email} · /r/{c.referral_link.slug}/"
+        if c.promo_code_id:
+            return f"{c.partner.user.email} · {c.promo_code.code}"
+        return c.partner.user.email
 
     @admin.display(description="Повторить заказ")
     def repeat_order_available(self, obj):

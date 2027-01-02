@@ -16,6 +16,7 @@ from apps.users.models import (
     BonusTransaction, PaymentTransaction, UserNotification, PushSubscription,
     SavedCard, CardBinding,
 )
+from apps.partners.admin import PartnerProfileInline, ContractAcceptanceInline
 class AddressInline(UnfoldTabularInline):
     model = Address
     extra = 0
@@ -39,12 +40,34 @@ class UserNotificationInline(UnfoldTabularInline):
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin, ModelAdmin):
     ordering = ("email",)
-    list_display = ("email", "first_name", "last_name", "role", "phone_display", "bonus_points", "is_staff", "is_active", "banned_until")
+    list_display = ("email", "first_name", "last_name", "role", "phone_display", "bonus_points", "partner_status", "referral_source", "is_staff", "is_active", "banned_until")
     list_filter = ("role", "is_staff", "is_superuser", "is_active", "email_confirmed", "phone_confirmed")
     search_fields = ("email", "first_name", "last_name", "phone")
     readonly_fields = ("last_login", "date_joined")
     actions = ("ban_permanently", "ban_for_days", "unban_users")
-    inlines = [AddressInline, PushSubscriptionInline, UserNotificationInline]
+    inlines = [AddressInline, PushSubscriptionInline, UserNotificationInline, PartnerProfileInline, ContractAcceptanceInline]
+
+    @admin.display(description="Партнёр")
+    def partner_status(self, obj):
+        from apps.partners.models import Partner
+        p = Partner.objects.filter(user=obj).first()
+        if not p:
+            return "—"
+        return f"{p.get_role_display()}{'' if p.is_active else ' (неактивен)'}"
+
+    @admin.display(description="Источник регистрации")
+    def referral_source(self, obj):
+        from apps.partners.models import ReferralAttribution
+        attr = ReferralAttribution.objects.filter(user=obj).select_related(
+            "partner", "referral_link", "promo_code",
+        ).first()
+        if not attr:
+            return "—"
+        if attr.referral_link_id:
+            return f"/r/{attr.referral_link.slug}/"
+        if attr.promo_code_id:
+            return attr.promo_code.code
+        return attr.partner.user.email
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (_("Личные данные"), {"fields": ("first_name", "last_name", "role", "phone", "phone_confirmed", "avatar", "bonus_points", "email_confirmed")}),

@@ -249,6 +249,12 @@ def apply_verified_payment(
             if order_fields:
                 order.save(update_fields=order_fields)
 
+            from apps.partners.services import on_order_paid
+            try:
+                on_order_paid(order, saved_payment_method_id)
+            except Exception:
+                logger.exception("Partner commission approval failed for order #%s", order.pk)
+
             from datetime import timedelta
             from apps.orders.models import RecurringCharge, RecurringOrder
 

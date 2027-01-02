@@ -207,6 +207,12 @@ def process_refund(self, order_id: int):
             order.payment_status = Order.PAYMENT_STATUS_REFUNDED
             order.save(update_fields=["payment_status"])
 
+        from apps.partners.services import on_order_refunded
+        try:
+            on_order_refunded(order)
+        except Exception:
+            logger.exception("Partner commission cancellation failed for order #%s", order_id)
+
         logger.info(f"Refund created for order #{order_id}: refund_id={refund.id}")
 
         from apps.orders.tasks import send_order_status_email

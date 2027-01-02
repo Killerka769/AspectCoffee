@@ -12,7 +12,8 @@ urlpatterns = [
     path("discount-system/", views.discount_system, name="discount_system"),
     path("return-money/", views.return_money, name="return_money"),
     path("coffee-in-office/", views.coffee_in_office, name="coffee_in_office"),
-    path("subscription/", views.subscription, name="subscription"),
+    # Платные подписки отключены точечно (Реферальная/партнёрская система).
+    # path("subscription/", views.subscription, name="subscription"),
     path("disabled/", views.disabled, name="disabled"),
     path("contact-us/", views.contact_us, name="contact_us"),
     path("contacts/", views.contact_us, name="contacts"),

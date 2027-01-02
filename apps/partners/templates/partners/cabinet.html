@@ -1,0 +1,145 @@
+{% extends "users/base_account.html" %}
+{% block account_content %}
+{% if not partner %}
+  <h2 style="font-family:'Roboto Condensed',sans-serif;font-size:24px;text-transform:uppercase;margin:0 0 8px;">Партнёрская программа</h2>
+  <p style="color:rgba(0,0,0,0.5);font-size:14px;margin:0 0 24px;">Этот раздел доступен только пользователям с активной записью партнёра.</p>
+  <a href="/partners/" style="display:inline-block;background:#000;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;">Связаться с нами</a>
+{% else %}
+  <h2 style="font-family:'Roboto Condensed',sans-serif;font-size:24px;text-transform:uppercase;margin:0 0 8px;">Кабинет партнёра</h2>
+  <p style="color:rgba(0,0,0,0.5);font-size:14px;margin:0 0 24px;">Роль: {{ partner.get_role_display }}. Здесь вы следите за переходами, регистрациями, заказами и начислениями.</p>
+
+  {% if need_contract_accept %}
+  <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:1rem;padding:1.25rem;margin-bottom:24px;">
+    <div style="font-weight:900;font-size:14px;margin-bottom:6px;">Условия договора обновлены — скачайте и примите новую версию</div>
+    <p style="font-size:13px;color:rgba(0,0,0,0.7);margin:0 0 12px;">
+      {% if payouts_blocked %}До принятия актуальных условий новые начисления и выплаты приостановлены.{% else %}Примите актуальную версию, чтобы продолжать работу.{% endif %}
+    </p>
+    <div style="margin-bottom:10px;">
+      <a href="{% url 'partners:contract_download' token=partner.contract.public_token %}" style="background:#000;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700;">Скачать договор</a>
+    </div>
+    <form method="post" action="{% url 'partners:contract_accept' token=partner.contract.public_token %}" style="display:flex;flex-wrap:wrap;gap:8px;">
+      {% csrf_token %}
+      <input type="text" name="full_name" placeholder="ФИО" value="{{ user.get_full_name }}" required style="border:1px solid #ccc;border-radius:8px;padding:8px 12px;font-size:13px;min-width:220px;">
+      <input type="text" name="org_name" placeholder="Название ИП/ООО" style="border:1px solid #ccc;border-radius:8px;padding:8px 12px;font-size:13px;min-width:180px;">
+      <input type="text" name="inn" placeholder="ИНН" style="border:1px solid #ccc;border-radius:8px;padding:8px 12px;font-size:13px;min-width:130px;">
+      <input type="text" name="phone" placeholder="Телефон" style="border:1px solid #ccc;border-radius:8px;padding:8px 12px;font-size:13px;min-width:140px;">
+      <button type="submit" style="background:#16a34a;color:#fff;border:none;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;">Принять</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div style="background:#f8faf8;border:1px solid #e2e8f0;border-radius:1rem;padding:1.25rem;margin-bottom:24px;">
+    <div style="font-weight:900;font-size:14px;margin-bottom:10px;">Ваши условия</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;font-size:13px;">
+      <div><div style="color:rgba(0,0,0,0.5);">Вознаграждение</div><div style="font-weight:700;">{% if conditions.reward_type == 'percent' %}{{ conditions.reward_percent }}% от суммы{% else %}{{ conditions.reward_fixed }} ₽ за заказ{% endif %}</div></div>
+      <div><div style="color:rgba(0,0,0,0.5);">Скидка покупателю</div><div style="font-weight:700;">{{ conditions.buyer_discount_percent }}%</div></div>
+      <div><div style="color:rgba(0,0,0,0.5);">Срок cookie</div><div style="font-weight:700;">{{ conditions.cookie_days }} дн.</div></div>
+      <div><div style="color:rgba(0,0,0,0.5);">Лимит заказов клиента</div><div style="font-weight:700;">{% if conditions.client_order_limit %}{{ conditions.client_order_limit }}{% else %}без лимита{% endif %}</div></div>
+      <div><div style="color:rgba(0,0,0,0.5);">Мин. сумма</div><div style="font-weight:700;">{{ conditions.min_order_amount }} ₽</div></div>
+      <div><div style="color:rgba(0,0,0,0.5);">Мин. вес</div><div style="font-weight:700;">{{ conditions.min_order_weight_kg }} кг</div></div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Roboto Condensed',sans-serif;font-size:15px;text-transform:uppercase;margin:0 0 12px;">Ваши реферальные ссылки</h3>
+  <div style="margin-bottom:24px;">
+    {% for link in links %}
+    <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 14px;margin-bottom:8px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:13px;">{{ link.name }}</div>
+        <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}/r/{{ link.slug }}/" style="width:100%;border:none;background:transparent;font-size:12px;color:rgba(0,0,0,0.6);outline:none;font-family:monospace;">
+      </div>
+      <button type="button" onclick="copyRef(this, '{{ request.scheme }}://{{ request.get_host }}/r/{{ link.slug }}/')" style="background:#000;color:#fff;border:none;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">Скопировать</button>
+    </div>
+    {% empty %}
+    <p style="color:rgba(0,0,0,0.5);font-size:13px;">Ссылок пока нет. Они создаются сотрудником в админ-панели.</p>
+    {% endfor %}
+  </div>
+
+  <h3 style="font-family:'Roboto Condensed',sans-serif;font-size:15px;text-transform:uppercase;margin:0 0 12px;">Ваши промокоды</h3>
+  <div style="margin-bottom:24px;">
+    {% for ppc in promos %}
+    <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 14px;margin-bottom:8px;">
+      <div style="font-weight:700;font-size:13px;font-family:monospace;">{{ ppc.promo_code.code }}</div>
+      <button type="button" onclick="copyRef(this, '{{ ppc.promo_code.code }}')" style="background:#000;color:#fff;border:none;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">Скопировать</button>
+    </div>
+    {% empty %}
+    <p style="color:rgba(0,0,0,0.5);font-size:13px;">Промокодов пока нет. Они создаются сотрудником в админ-панели.</p>
+    {% endfor %}
+  </div>
+
+  <h3 style="font-family:'Roboto Condensed',sans-serif;font-size:15px;text-transform:uppercase;margin:0 0 12px;">Статистика</h3>
+  <form method="get" action="{% url 'users:promo' %}" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+    <select name="period" style="border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:13px;">
+      <option value="all" {% if period == 'all' %}selected{% endif %}>За всё время</option>
+      <option value="week" {% if period == 'week' %}selected{% endif %}>По неделям</option>
+      <option value="month" {% if period == 'month' %}selected{% endif %}>По месяцам</option>
+      <option value="year" {% if period == 'year' %}selected{% endif %}>По годам</option>
+    </select>
+    <input type="date" name="date_from" value="{{ date_from }}" style="border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:13px;">
+    <input type="date" name="date_to" value="{{ date_to }}" style="border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:13px;">
+    <select name="filter_link" style="border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:13px;">
+      <option value="">Все ссылки</option>
+      {% for link in links %}<option value="{{ link.id }}" {% if filter_link == link.id|stringformat:"s" %}selected{% endif %}>{{ link.name }}</option>{% endfor %}
+    </select>
+    <select name="filter_promo" style="border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:13px;">
+      <option value="">Все промокоды</option>
+      {% for ppc in promos %}<option value="{{ ppc.promo_code.id }}" {% if filter_promo == ppc.promo_code.id|stringformat:"s" %}selected{% endif %}>{{ ppc.promo_code.code }}</option>{% endfor %}
+    </select>
+    <button type="submit" style="background:#000;color:#fff;border:none;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;">Показать</button>
+  </form>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:24px;">
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Переходы</div><div style="font-size:22px;font-weight:900;">{{ stats.clicks }}</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Регистрации</div><div style="font-size:22px;font-weight:900;">{{ stats.accounts }}</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Заказы</div><div style="font-size:22px;font-weight:900;">{{ stats.orders_total }}</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Оплачено</div><div style="font-size:22px;font-weight:900;">{{ stats.paid_orders }}</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Конверсия</div><div style="font-size:22px;font-weight:900;">{{ stats.conversion }}%</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Сумма заказов</div><div style="font-size:22px;font-weight:900;">{{ stats.orders_sum }} ₽</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Позиций</div><div style="font-size:22px;font-weight:900;">{{ stats.items_qty }}</div></div>
+    <div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Вес</div><div style="font-size:22px;font-weight:900;">{{ stats.items_weight_kg }} кг</div></div>
+    <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Начислено (ждёт)</div><div style="font-size:22px;font-weight:900;">{{ stats.pending_sum }} ₽</div></div>
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Начислено</div><div style="font-size:22px;font-weight:900;">{{ stats.approved_sum }} ₽</div></div>
+    <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:14px;"><div style="font-size:12px;color:rgba(0,0,0,0.5);">Выплачено</div><div style="font-size:22px;font-weight:900;">{{ stats.paid_sum }} ₽</div></div>
+  </div>
+
+  <h3 style="font-family:'Roboto Condensed',sans-serif;font-size:15px;text-transform:uppercase;margin:0 0 12px;">Заказы</h3>
+  <div style="overflow-x:auto;background:#fff;border:1px solid #eee;border-radius:12px;margin-bottom:24px;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:820px;">
+      <thead><tr style="text-align:left;border-bottom:1px solid #eee;">
+        <th style="padding:10px 12px;">Дата</th><th style="padding:10px 12px;">Заказ</th>
+        <th style="padding:10px 12px;">Оплата</th><th style="padding:10px 12px;">Источник</th>
+        <th style="padding:10px 12px;">Состав</th><th style="padding:10px 12px;">Сумма</th><th style="padding:10px 12px;">Комиссия</th>
+      </tr></thead>
+      <tbody>
+      {% for row in order_rows %}
+        <tr style="border-bottom:1px solid #f7f7f7;">
+          <td style="padding:10px 12px;">{{ row.created_at|date:"d.m.Y H:i" }}</td>
+          <td style="padding:10px 12px;">#{{ row.order_id }}</td>
+          <td style="padding:10px 12px;">{{ row.payment_status }}</td>
+          <td style="padding:10px 12px;">{% if row.source %}{{ row.source }}{% else %}—{% endif %}</td>
+          <td style="padding:10px 12px;">
+            {% for it in row.items %}<div>{{ it.name }} ({{ it.description }}) × {{ it.qty }} · {{ it.weight }} г</div>{% empty %}—{% endfor %}
+          </td>
+          <td style="padding:10px 12px;white-space:nowrap;">{{ row.total }} ₽</td>
+          <td style="padding:10px 12px;white-space:nowrap;">{{ row.commission }} ₽</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" style="padding:16px;color:rgba(0,0,0,0.5);">Заказов не найдено.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+<script>
+function copyRef(btn, text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent; btn.textContent = 'Скопировано';
+      setTimeout(function () { btn.textContent = old; }, 1500);
+    });
+  }
+}
+</script>
+{% endblock %}
+
+

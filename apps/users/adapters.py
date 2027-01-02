@@ -139,6 +139,13 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         except User.DoesNotExist:
             pass
 
+    def save_user(self, request, sociallogin, form=None):
+        user = super().save_user(request, sociallogin, form=form)
+        if user and getattr(user, "pk", None):
+            from apps.partners.services import attribute_user
+            attribute_user(user, request=request)
+        return user
+
     def populate_user(self, request, sociallogin, data):
         user = super().populate_user(request, sociallogin, data)
         from apps.users.models import User

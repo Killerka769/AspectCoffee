@@ -52,6 +52,7 @@ LOCAL_APPS = [
     "apps.pages",
     "apps.blog",
     "apps.support",
+    "apps.partners",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
@@ -59,6 +60,7 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "apps.partners.middleware.ReferralPersistenceMiddleware",
     "apps.orders.middleware.GuestCartSessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -521,6 +523,63 @@ UNFOLD = {
                         "title": _("Бонусные операции"),
                         "icon": "loyalty",
                         "link": reverse_lazy("admin:users_bonustransaction_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": _("Партнёры"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Глобальные правила"),
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:partners_globalreferralsettings_changelist"),
+                    },
+                    {
+                        "title": _("Партнёры"),
+                        "icon": "group",
+                        "link": reverse_lazy("admin:partners_partner_changelist"),
+                    },
+                    {
+                        "title": _("Реферальные ссылки"),
+                        "icon": "link",
+                        "link": reverse_lazy("admin:partners_referrallink_changelist"),
+                    },
+                    {
+                        "title": _("Промокоды партнёров"),
+                        "icon": "local_offer",
+                        "link": reverse_lazy("admin:partners_partnerpromocode_changelist"),
+                    },
+                    {
+                        "title": _("Атрибуции пользователей"),
+                        "icon": "person",
+                        "link": reverse_lazy("admin:partners_referralattribution_changelist"),
+                    },
+                    {
+                        "title": _("Клики по ссылкам"),
+                        "icon": "campaign",
+                        "link": reverse_lazy("admin:partners_referralclick_changelist"),
+                    },
+                    {
+                        "title": _("Начисления"),
+                        "icon": "payments",
+                        "link": reverse_lazy("admin:partners_partnercommission_changelist"),
+                    },
+                    {
+                        "title": _("Выплаты"),
+                        "icon": "account_balance_wallet",
+                        "link": reverse_lazy("admin:partners_partnerpayout_changelist"),
+                    },
+                    {
+                        "title": _("Договоры"),
+                        "icon": "gavel",
+                        "link": reverse_lazy("admin:partners_partnercontract_changelist"),
+                    },
+                    {
+                        "title": _("Принятия договоров"),
+                        "icon": "description",
+                        "link": reverse_lazy("admin:partners_contractacceptance_changelist"),
                     },
                 ],
             },

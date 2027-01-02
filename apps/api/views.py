@@ -92,6 +92,21 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
+        from apps.partners.services import attribute_user
+        attribute_user(user, request=request)
+        code = (request.data.get("promo_code") or request.data.get("referral") or "").strip()
+        if code:
+            from apps.orders.models import PromoCode as _PromoCode
+            from apps.partners.services import attribute_user as _attr
+            promo_code = _PromoCode.objects.filter(code__iexact=code).first()
+            if promo_code:
+                from apps.partners.models import PartnerPromoCode
+                ppc = PartnerPromoCode.objects.filter(
+                    promo_code=promo_code, is_active=True, partner__is_active=True,
+                ).select_related("partner").first()
+                if ppc:
+                    _attr(user, partner=ppc.partner, promo_code=promo_code, source_type="promo_code")
+
         from django.core.cache import cache
         from django.utils.crypto import get_random_string
         from django.core.mail import send_mail
@@ -325,6 +340,8 @@ class OrderViewSet(
                     qty=item.qty,
                     price_at_order=item.variant.price,
                 )
+            from apps.partners.services import create_order_commission
+            create_order_commission(order, request=request)
             cart.items.all().delete()
             cart.promo_code = None
             cart.save()

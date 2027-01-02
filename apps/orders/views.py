@@ -408,6 +408,9 @@ def basket_view(request):
             order = checkout.place_order(data, order_user=order_user)
             _remember_checkout_order(request, order.pk)
 
+            from apps.partners.services import create_order_commission
+            create_order_commission(order, request=request)
+
             # Фиксируем факт согласия на обработку персональных данных (152-ФЗ).
             from django.utils import timezone
 
@@ -742,14 +745,25 @@ def apply_promo(request):
         next_url = request.POST.get("next", "")
         cart_service = CartService(request)
         success, msg = cart_service.apply_promo(code)
+
+        promo = None
+        if success:
+            from apps.orders.models import PromoCode
+            promo = PromoCode.objects.filter(code__iexact=code, is_active=True).first()
+
         if request.headers.get("HX-Request"):
-            return HttpResponse(msg)
-        if not success:
-            messages.error(request, msg)
+            response = HttpResponse(msg)
         else:
-            messages.success(request, msg)
-        if next_url:
-            return redirect(next_url)
+            if not success:
+                messages.error(request, msg)
+            else:
+                messages.success(request, msg)
+            response = redirect(next_url) if next_url else redirect("orders:basket")
+
+        if success and promo:
+            from apps.partners.services import bind_promocode_partner
+            bind_promocode_partner(request, response, promo_code=promo)
+        return response
     return redirect("orders:basket")
 
 def order_success(request, order_id):
