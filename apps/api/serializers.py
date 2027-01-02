@@ -207,7 +207,8 @@ class OrderSerializer(serializers.ModelSerializer):
             "delivery_type", "delivery_type_display", "delivery_address",
             "delivery_cost", "cdek_track_number",
             "payment_method", "payment_method_display", "payment_status",
-            "discount_amount", "total_amount",
+            "discount_amount", "referral_discount_percent", "referral_discount_amount",
+            "total_amount",
             "contact_name", "contact_phone", "contact_email", "comment",
             "items", "created_at", "updated_at",
         ]

@@ -2,6 +2,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Prefetch
 from apps.orders.models import Cart, CartItem, PromoCode
 from apps.catalog.models import ProductVariant
+from apps.partners.services import buyer_discount_amount, get_effective_buyer_discount
 class CartService:
     def __init__(self, request, old_session_key=None):
         self.request = request
@@ -37,7 +38,14 @@ class CartService:
                 queryset=CartItem.objects.select_related("variant", "variant__product"),
             )
         )
-        return qs.first()
+        cart = qs.first()
+        if cart is not None:
+            percent = get_effective_buyer_discount(self.request, self.user, cart)
+            cart.set_referral_discount(
+                buyer_discount_amount(cart.subtotal, percent),
+                percent,
+            )
+        return cart
     def _merge_carts(self, guest_cart, user_cart):
         for guest_item in guest_cart.items.all():
             user_item, created = CartItem.objects.get_or_create(

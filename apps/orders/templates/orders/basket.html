@@ -1397,11 +1397,17 @@ textarea.ckc-field::placeholder { color: rgba(0, 0, 0, 0.35); }
                     <strong x-text="'−' + Math.round(balanceToUse) + ' ₽'"></strong>
                   </div>
                 </template>
-                {% if cart.discount_amount > 0 %}
+                {% if cart.referral_discount_amount > cart.promo_discount_amount %}
+                <div class="ckc-sidebar__row ckc-sidebar__row--discount">
+                  <span>Реферальная скидка −{{ cart.referral_discount_percent }}%</span>
+                  <span class="dots"></span>
+                  <strong>−{{ cart.referral_discount_amount|floatformat:0 }} ₽</strong>
+                </div>
+                {% elif cart.promo_discount_amount > 0 %}
                 <div class="ckc-sidebar__row ckc-sidebar__row--discount">
                   <span>Скидка по промокоду</span>
                   <span class="dots"></span>
-                  <strong>−{{ cart.discount_amount|floatformat:0 }} ₽</strong>
+                  <strong>−{{ cart.promo_discount_amount|floatformat:0 }} ₽</strong>
                 </div>
                 {% endif %}
               </div>

@@ -71,13 +71,33 @@ class Cart(models.Model):
     def subtotal(self):
         return sum(item.total_price for item in self.items.select_related("variant"))
     @property
-    def discount_amount(self):
+    def promo_discount_amount(self):
         if self.promo_code and self.promo_code.is_valid():
             return self.promo_code.calculate_discount(self.subtotal)
-        return 0
+        return Decimal("0")
+
+    @property
+    def referral_discount_amount(self):
+        return Decimal(str(getattr(self, "_referral_discount_amount", "0") or "0"))
+
+    @property
+    def referral_discount_percent(self):
+        return int(getattr(self, "_referral_discount_percent", 0) or 0)
+
+    def set_referral_discount(self, amount, percent=None):
+        self._referral_discount_amount = Decimal(str(amount or 0))
+        if percent is not None:
+            self._referral_discount_percent = int(percent or 0)
+
+    @property
+    def discount_amount(self):
+        # Скидки не суммируются: применяется максимальная из доступных
+        # (промокод или реферальная скидка покупателя).
+        return max(self.promo_discount_amount, self.referral_discount_amount)
+
     @property
     def total(self):
-        return max(self.subtotal - self.discount_amount, 0)
+        return max(self.subtotal - self.discount_amount, Decimal("0"))
 
     @property
     def savings(self):
@@ -199,6 +219,10 @@ class Order(models.Model):
         null=True, blank=True, verbose_name="Промо-код",
     )
     discount_amount = models.DecimalField("Скидка", max_digits=10, decimal_places=2, default=0)
+    referral_discount_percent = models.PositiveIntegerField("Реферальная скидка (%)", default=0)
+    referral_discount_amount = models.DecimalField(
+        "Реферальная скидка (₽)", max_digits=10, decimal_places=2, default=0,
+    )
     total_amount = models.DecimalField("Итог", max_digits=10, decimal_places=2)
     balance_paid = models.DecimalField("Оплачено с баланса", max_digits=10, decimal_places=2, default=0)
     contact_name = models.CharField("Имя получателя", max_length=200, blank=True)

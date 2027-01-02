@@ -93,7 +93,7 @@ class GlobalReferralSettings(models.Model):
     )
     buyer_discount_percent = models.PositiveIntegerField(
         "Скидка покупателю (%)", default=5,
-        help_text="Справочная скидка для привлечённого покупателя (не списывается автоматически).",
+        help_text="Автоматически применяется к заказу привлечённого покупателя.",
     )
     cookie_days = models.PositiveIntegerField("Срок жизни cookie (дней)", default=30)
     client_order_limit = models.PositiveIntegerField(
@@ -250,6 +250,7 @@ class Partner(models.Model):
     )
     buyer_discount_percent = models.PositiveIntegerField(
         "Скидка покупателю (%)", null=True, blank=True,
+        help_text="Переопределяет глобальную скидку для покупателей этого партнёра. Пусто — берётся из глобальных правил.",
     )
     client_order_limit = models.PositiveIntegerField(
         "Лимит заказов клиента", null=True, blank=True,
@@ -354,6 +355,7 @@ class ReferralLink(models.Model):
     )
     buyer_discount_percent = models.PositiveIntegerField(
         "Скидка покупателю (%)", null=True, blank=True,
+        help_text="Переопределяет скидку покупателя для этой ссылки. Пусто — берётся из правил партнёра или глобальных.",
     )
     client_order_limit = models.PositiveIntegerField(
         "Лимит заказов клиента", null=True, blank=True,

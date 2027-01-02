@@ -229,6 +229,7 @@ class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
     search_fields = ["pk", "contact_name", "contact_phone", "contact_email", "cdek_track_number", "tracking_number"]
     readonly_fields = [
         "composition_table", "created_at", "updated_at", "total_amount", "discount_amount",
+        "referral_discount_percent", "referral_discount_amount",
         "payment_id", "repeat_order_available",
     ]
     inlines = [OrderItemInline, PartnerCommissionInline]
@@ -242,7 +243,7 @@ class OrderAdmin(ImportExportModelAdmin, ModelAdmin):
         ("Организация", {"fields": ("is_organization", "org_name", "org_inn")}),
         ("Доставка", {"fields": ("delivery_type", "carrier", "delivery_address", "delivery_cost", "tracking_number", "cdek_track_number", "cdek_order_uuid")}),
         ("Оплата", {"fields": ("payment_method", "payment_status", "payment_id")}),
-        ("Суммы", {"fields": ("promo_code", "discount_amount", "total_amount")}),
+        ("Суммы", {"fields": ("promo_code", "discount_amount", "referral_discount_percent", "referral_discount_amount", "total_amount")}),
     )
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("items__variant__product")

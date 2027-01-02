@@ -4,6 +4,7 @@ from django.db import transaction
 from django.conf import settings
 from apps.users.models import User, BonusTransaction, Address
 from apps.orders.models import Order, OrderItem, Cart
+from apps.partners.services import buyer_discount_amount, get_effective_buyer_discount
 
 class CheckoutService:
     def __init__(self, request):
@@ -74,6 +75,15 @@ class CheckoutService:
                 raise ValueError("Некорректная стоимость доставки")
         else:
             raise ValueError("Неизвестный способ доставки")
+
+        # Реферальная скидка покупателя. Контакты подставляем для анти-фарм
+        # проверки (совпадение email/телефона с данными партнёра).
+        cart._buyer_phone = data.get("phone", "")
+        cart._buyer_email = data.get("email", "")
+        referral_percent = get_effective_buyer_discount(self.request, resolved_order_user, cart)
+        referral_amount = buyer_discount_amount(cart.subtotal, referral_percent)
+        cart.set_referral_discount(referral_amount, referral_percent)
+
         order_total = cart.total + delivery_cost
 
         # Списание с баланса: полная оплата («internal») или частичная при онлайн-оплате.
@@ -112,6 +122,16 @@ class CheckoutService:
             payment_method=data["payment_method"],
             promo_code=cart.promo_code,
             discount_amount=cart.discount_amount,
+            referral_discount_percent=(
+                referral_percent
+                if referral_amount > cart.promo_discount_amount
+                else 0
+            ),
+            referral_discount_amount=(
+                referral_amount
+                if referral_amount > cart.promo_discount_amount
+                else Decimal("0")
+            ),
             total_amount=order_total,
             balance_paid=balance_to_use,
             contact_name=f"{data.get('first_name', '')} {data.get('last_name', '')}",

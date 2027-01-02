@@ -405,6 +405,10 @@ def basket_view(request):
             if order_user is not None and order_user.is_banned_now:
                 raise ValueError(order_user.ban_message())
 
+            if order_user is not None:
+                from apps.partners.services import attribute_user
+                attribute_user(order_user, request=request)
+
             order = checkout.place_order(data, order_user=order_user)
             _remember_checkout_order(request, order.pk)
 

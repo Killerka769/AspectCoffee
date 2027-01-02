@@ -76,7 +76,11 @@
   <div class="mini-cart__foot">
     {% if cart.discount_amount > 0 %}
     <p><span>Товары</span><span>{{ cart.subtotal|floatformat:0 }} ₽</span></p>
+    {% if cart.referral_discount_amount > cart.promo_discount_amount %}
+    <p><span>Реферальная скидка −{{ cart.referral_discount_percent }}%</span><span>−{{ cart.referral_discount_amount|floatformat:0 }} ₽</span></p>
+    {% else %}
     <p><span>{% if cart.promo_code %}Промокод {{ cart.promo_code.code }}{% else %}Скидка{% endif %}</span><span>−{{ cart.discount_amount|floatformat:0 }} ₽</span></p>
+    {% endif %}
     {% endif %}
     <div class="mini-cart__total"><span>Итого</span><strong>{{ cart.total|floatformat:0 }} ₽</strong></div>
     <a href="{% url 'orders:basket' %}">Перейти к оформлению</a>

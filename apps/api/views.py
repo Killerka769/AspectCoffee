@@ -317,6 +317,16 @@ class OrderViewSet(
                     return Response({"detail": "Промо-код недействителен или превышен лимит"}, status=status.HTTP_400_BAD_REQUEST)
                 promo.used_count += 1
                 promo.save()
+
+            from decimal import Decimal as _Decimal
+            from apps.partners.services import buyer_discount_amount, get_effective_buyer_discount
+
+            cart._buyer_phone = data["contact_phone"]
+            cart._buyer_email = data["contact_email"]
+            referral_percent = get_effective_buyer_discount(request, request.user, cart)
+            referral_amount = buyer_discount_amount(cart.subtotal, referral_percent)
+            cart.set_referral_discount(referral_amount, referral_percent)
+
             order = Order.objects.create(
                 user=request.user,
                 delivery_type=data["delivery_type"],
@@ -328,6 +338,8 @@ class OrderViewSet(
                 comment=data.get("comment", ""),
                 promo_code=promo,
                 discount_amount=cart.discount_amount,
+                referral_discount_percent=referral_percent if referral_amount > cart.promo_discount_amount else 0,
+                referral_discount_amount=referral_amount if referral_amount > cart.promo_discount_amount else _Decimal("0"),
                 total_amount=cart.total,
             )
             for item in cart.items.select_related("variant__product"):

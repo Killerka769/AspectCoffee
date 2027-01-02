@@ -1,7 +1,7 @@
 import logging
 import re
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.signing import dumps, loads
 from django.utils import timezone
@@ -274,30 +274,185 @@ def _commission_for_order(order):
         return None
 
 
-def resolve_partner_for_order(order, request=None):
-    """Определяет партнёра/источник для заказа (промокод -> атрибуция -> cookie)."""
-    if order.promo_code_id:
+def _conditions_source(partner, link=None, promo_code=None):
+    """Возвращает объект-источник условий (ReferralLink / PartnerPromoCode)."""
+    if link is not None:
+        return link
+    if promo_code is not None and getattr(promo_code, "pk", None):
+        return PartnerPromoCode.objects.filter(
+            promo_code=promo_code, partner=partner, is_active=True,
+        ).select_related("partner").first()
+    return None
+
+
+def resolve_buyer_attribution(request=None, user=None, cart_or_order=None):
+    """Активная реферальная атрибуция покупателя.
+
+    Приоритет: применённый ``PartnerPromoCode`` -> активная cookie/сессия
+    ``/r/<slug>/`` -> ``ReferralAttribution`` пользователя.
+
+    Возвращает ``(partner, link, promo_code, source_type, source)``, где ``source``
+    — объект условий (``ReferralLink`` или ``PartnerPromoCode``), который можно
+    передать в :func:`effective_conditions`.
+    """
+    promo_code = getattr(cart_or_order, "promo_code", None)
+    if promo_code is not None and getattr(promo_code, "pk", None):
         ppc = PartnerPromoCode.objects.filter(
-            promo_code_id=order.promo_code_id, is_active=True, partner__is_active=True,
+            promo_code=promo_code, is_active=True, partner__is_active=True,
         ).select_related("partner").first()
         if ppc:
-            return ppc.partner, None, order.promo_code, SOURCE_PROMO_CODE
-
-    if order.user_id:
-        attr = ReferralAttribution.objects.filter(
-            user_id=order.user_id,
-        ).select_related("partner", "referral_link", "promo_code").first()
-        if attr and attr.partner and attr.partner.is_active:
-            source_type = attr.source_type or SOURCE_URL
-            return attr.partner, attr.referral_link, attr.promo_code, source_type
+            return ppc.partner, None, promo_code, SOURCE_PROMO_CODE, ppc
 
     if request is not None:
         marker = get_referral_marker(request)
-        partner, link, promo_code, source_type = _resolve_marker_source(marker)
+        partner, link, marker_promo, source_type = _resolve_marker_source(marker)
         if partner:
-            return partner, link, promo_code, source_type or SOURCE_URL
+            source = link or _conditions_source(partner, None, marker_promo)
+            return partner, link, marker_promo, source_type or SOURCE_URL, source
 
-    return None, None, None, None
+    buyer = user
+    if buyer is None and cart_or_order is not None:
+        buyer = getattr(cart_or_order, "user", None)
+    if getattr(buyer, "pk", None):
+        attr = ReferralAttribution.objects.filter(
+            user=buyer,
+        ).select_related("partner", "referral_link", "promo_code").first()
+        if attr and attr.partner and attr.partner.is_active:
+            source = attr.referral_link or _conditions_source(
+                attr.partner, None, attr.promo_code,
+            )
+            return (
+                attr.partner, attr.referral_link, attr.promo_code,
+                attr.source_type or SOURCE_URL, source,
+            )
+
+    return None, None, None, None, None
+
+
+def resolve_partner_for_order(order, request=None):
+    """Определяет партнёра/источник для заказа.
+
+    Использует тот же приоритет, что и скидка покупателя:
+    промокод -> активная cookie/сессия -> атрибуция пользователя.
+    """
+    partner, link, promo_code, source_type, _source = resolve_buyer_attribution(
+        request=request, user=getattr(order, "user", None), cart_or_order=order,
+    )
+    return partner, link, promo_code, source_type
+
+
+def _obj_subtotal(cart_or_order):
+    if cart_or_order is None:
+        return Decimal("0")
+    subtotal = getattr(cart_or_order, "subtotal", None)
+    if subtotal is not None:
+        return Decimal(str(subtotal or 0))
+    subtotal = getattr(cart_or_order, "items_subtotal", None)
+    if subtotal is not None:
+        return Decimal(str(subtotal or 0))
+    return Decimal("0")
+
+
+def _obj_weight_kg(cart_or_order):
+    if cart_or_order is None:
+        return Decimal("0")
+    items = getattr(cart_or_order, "items", None)
+    if items is None:
+        return Decimal("0")
+    total_grams = 0
+    for item in items.all():
+        variant = getattr(item, "variant", None)
+        weight = 0
+        if variant is not None and getattr(variant, "weight", 0):
+            weight = variant.weight
+        total_grams += int(weight or 0) * int(getattr(item, "qty", 0) or 0)
+    return Decimal(str(total_grams)) / Decimal("1000")
+
+
+def _is_self_purchase(user, cart_or_order, partner):
+    """Самовыкуп: совпадение покупателя с партнёром по аккаунту/телефону/email."""
+    partner_user = partner.user if partner.user_id else None
+    if partner_user is None:
+        return False
+
+    buyer = user
+    if buyer is None and cart_or_order is not None:
+        buyer = getattr(cart_or_order, "user", None)
+    if getattr(buyer, "pk", None) and partner_user.pk == buyer.pk:
+        return True
+
+    contact_email = ""
+    contact_phone = ""
+    if cart_or_order is not None:
+        contact_email = (
+            getattr(cart_or_order, "contact_email", "")
+            or getattr(cart_or_order, "_buyer_email", "")
+        )
+        contact_phone = (
+            getattr(cart_or_order, "contact_phone", "")
+            or getattr(cart_or_order, "_buyer_phone", "")
+        )
+
+    if contact_email and (contact_email or "").strip().lower() == (partner_user.email or "").strip().lower():
+        return True
+    if contact_phone:
+        order_phone = _normalize_phone(contact_phone)
+        partner_phone = _normalize_phone(getattr(partner_user, "phone", "") or "")
+        if order_phone and partner_phone and order_phone == partner_phone:
+            return True
+    return False
+
+
+def get_effective_buyer_discount(request=None, user=None, cart_or_order=None):
+    """Возвращает применяемую скидку покупателя в процентах.
+
+    Атрибуция берётся из :func:`resolve_buyer_attribution`, затем накладываются
+    проверки анти-фарма (самовыкуп), минимальной суммы/веса заказа и лимита
+    оплаченных заказов клиента. Если скидка не применима — возвращает ``0``.
+    """
+    partner, link, promo_code, source_type, source = resolve_buyer_attribution(
+        request=request, user=user, cart_or_order=cart_or_order,
+    )
+    if partner is None:
+        return 0
+
+    conditions = effective_conditions(source=source, partner=partner)
+    percent = int(conditions.get("buyer_discount_percent") or 0)
+    if percent <= 0:
+        return 0
+
+    if _is_self_purchase(user, cart_or_order, partner):
+        return 0
+
+    subtotal = _obj_subtotal(cart_or_order)
+    if conditions.get("min_order_amount") and subtotal < Decimal(str(conditions["min_order_amount"])):
+        return 0
+
+    weight = _obj_weight_kg(cart_or_order)
+    if conditions.get("min_order_weight_kg") and weight < Decimal(str(conditions["min_order_weight_kg"])):
+        return 0
+
+    buyer = user
+    if buyer is None and cart_or_order is not None:
+        buyer = getattr(cart_or_order, "user", None)
+    buyer_user_id = getattr(buyer, "pk", None)
+    if conditions.get("client_order_limit") and buyer_user_id:
+        if pending_orders_for_client(partner, buyer_user_id) >= int(conditions["client_order_limit"]):
+            return 0
+
+    return percent
+
+
+def buyer_discount_amount(subtotal, percent):
+    """Денежный размер скидки покупателя по подытогу корзины/заказа."""
+    if not percent:
+        return Decimal("0")
+    return (
+        Decimal(str(subtotal or 0))
+        * Decimal(str(percent))
+        / Decimal("100")
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
 
 
 def pending_orders_for_client(partner, user_id):
