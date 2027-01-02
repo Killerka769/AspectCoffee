@@ -18,7 +18,7 @@ Pillow>=10.4.0
 django-imagekit==5.0.0
 
 # Admin
-django-unfold==0.40.0
+django-unfold==0.55.0
 django-import-export==4.1.1
 # CKEditor 4 is still referenced by active models and historical migrations.
 # Keep it pinned until the planned field/data migration to CKEditor 5 is complete.

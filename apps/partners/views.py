@@ -160,13 +160,21 @@ def _resolve_range(period, date_from, date_to):
 
 @login_required
 def partner_cabinet(request):
+    # Если договор ранее был принят в этой сессии гостем (по session_key),
+    # связываем его с вошедшим пользователем.
+    if request.session.session_key:
+        ContractAcceptance.objects.filter(
+            session_key=request.session.session_key,
+            user__isnull=True,
+        ).update(user=request.user)
+
     partner = (
         Partner.objects.filter(user=request.user, is_active=True)
         .select_related("contract", "user")
         .first()
     )
     if partner is None:
-        return render(request, "partners/cabinet.html", {
+        return render(request, "users/promo.html", {
             "section": "promo", "partner": None,
         })
 
@@ -279,7 +287,7 @@ def partner_cabinet(request):
         "paid_sum": paid_sum,
     }
 
-    return render(request, "partners/cabinet.html", {
+    return render(request, "users/promo.html", {
         "section": "promo",
         "partner": partner,
         "conditions": conditions,
@@ -287,7 +295,7 @@ def partner_cabinet(request):
         "promos": promos,
         "stats": stats,
         "order_rows": order_rows,
-        "need_contract_accept": partner.needs_contract_reaccept(),
+        "need_contract_accept": bool(partner.contract) and not partner.has_accepted_contract(),
         "payouts_blocked": partner.payouts_blocked(),
         "period": period,
         "date_from": date_from,

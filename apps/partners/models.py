@@ -112,6 +112,12 @@ class GlobalReferralSettings(models.Model):
         "Блокировать выплаты без принятого договора", default=False,
         help_text="Партнёры с неподписанным/устаревшим договором не получают новые начисления.",
     )
+    default_contract = models.ForeignKey(
+        "PartnerContract", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="default_for_settings",
+        verbose_name="Договор по умолчанию",
+        help_text="Подставляется новому партнёру автоматически, если не выбран индивидуальный договор.",
+    )
     created_at = models.DateTimeField("Создано", auto_now_add=True)
     updated_at = models.DateTimeField("Обновлено", auto_now=True)
 
@@ -298,6 +304,22 @@ class Partner(models.Model):
         if not contract:
             return True
         if not contract.require_reaccept:
+            return True
+        return ContractAcceptance.objects.filter(
+            user=self.user,
+            contract=contract,
+            contract_version=contract.version,
+            file_sha256=contract.file_sha256,
+        ).exists()
+
+    def has_accepted_contract(self):
+        """True, если актуальная версия договора принята пользователем.
+
+        В отличие от ``accepted_current_contract`` не пропускает договоры
+        с ``require_reaccept=False`` — факт согласия проверяется всегда.
+        """
+        contract = self.contract
+        if not contract:
             return True
         return ContractAcceptance.objects.filter(
             user=self.user,
@@ -502,6 +524,11 @@ class ReferralAttribution(models.Model):
 
     def __str__(self):
         return f"{self.user.email} ← {self.partner.user.email}"
+
+    @property
+    def referred_orders(self):
+        """Заказы привлечённого пользователя (для раскрываемой секции в админке)."""
+        return self.user.orders.all()
 
 
 class PartnerCommission(models.Model):
